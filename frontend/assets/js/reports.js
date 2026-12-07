@@ -20,7 +20,7 @@ async function loadReport() {
     const query = new URLSearchParams({interval, from, to});
     if (roomId) query.set('room_id', roomId);
 
-    const response = await fetch('api/get_power_data.php?' + query.toString(), {cache: 'no-store'});
+    const response = await fetch('backend/api/get_power_data.php?' + query.toString(), {cache: 'no-store'});
     const payload = await response.json();
     const points = payload.data || [];
     const energy = points.reduce((total, point) => total + Number(point.energy_kwh || 0), 0);

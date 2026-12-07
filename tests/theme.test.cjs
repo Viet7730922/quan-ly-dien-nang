@@ -4,8 +4,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const source = fs.readFileSync(path.join(__dirname, '../assets/js/theme.js'), 'utf8');
-const css = fs.readFileSync(path.join(__dirname, '../assets/css/app.css'), 'utf8');
+const source = fs.readFileSync(path.join(__dirname, '../frontend/assets/js/theme.js'), 'utf8');
+const css = fs.readFileSync(path.join(__dirname, '../frontend/assets/css/app.css'), 'utf8');
 const cssDefaults = Object.fromEntries([...css.matchAll(/(--app-[\w-]+):\s*(#[\da-f]{6});/gi)]
     .map((match) => [match[1], match[2]]));
 const storageKey = 'campus-energy-theme-v1';

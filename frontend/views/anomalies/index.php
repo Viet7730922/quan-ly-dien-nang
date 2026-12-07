@@ -66,7 +66,7 @@
 document.querySelectorAll('.resolve-anomaly').forEach((button) => {
     button.addEventListener('click', async () => {
         button.disabled = true;
-        const response = await fetch('api/get_anomalies.php', {
+        const response = await fetch('backend/api/get_anomalies.php', {
             method: 'POST',
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({action: 'resolve', id: Number(button.dataset.id)})

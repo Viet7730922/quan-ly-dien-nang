@@ -13,7 +13,7 @@ abstract class BaseController
      */
     protected function render(string $view, array $data = []): void
     {
-        $viewFile = APP_PATH . '/Views/' . $view . '.php';
+        $viewFile = FRONTEND_PATH . '/views/' . $view . '.php';
         if (!is_file($viewFile)) {
             http_response_code(500);
             exit('Không tìm thấy tệp giao diện: ' . e($view));
@@ -21,9 +21,9 @@ abstract class BaseController
 
         extract($data, EXTR_SKIP);
 
-        require APP_PATH . '/Views/layouts/header.php';
+        require FRONTEND_PATH . '/views/layouts/header.php';
         require $viewFile;
-        require APP_PATH . '/Views/layouts/footer.php';
+        require FRONTEND_PATH . '/views/layouts/footer.php';
     }
 
     /**

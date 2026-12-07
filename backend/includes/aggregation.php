@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../app/Services/AggregationService.php';
+require_once __DIR__ . '/../services/AggregationService.php';
 
 function rebuildAggregates(PDO $pdo, DateTimeInterface $from): array
 {

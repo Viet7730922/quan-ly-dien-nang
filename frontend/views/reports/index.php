@@ -60,4 +60,4 @@
     </div>
 </div>
 
-<script src="assets/js/reports.js"></script>
+<script src="frontend/assets/js/reports.js"></script>

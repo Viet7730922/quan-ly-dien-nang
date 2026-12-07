@@ -146,8 +146,8 @@
 </script>
 <script>
 window.energyDashboard = {
-    liveEndpoint: 'api/live_metrics.php',
-    historyEndpoint: 'api/get_power_data.php?interval=5m&hours=24'
+    liveEndpoint: 'backend/api/live_metrics.php',
+    historyEndpoint: 'backend/api/get_power_data.php?interval=5m&hours=24'
 };
 </script>
-<script type="module" src="assets/js/dashboard.js"></script>
+<script type="module" src="frontend/assets/js/dashboard.js"></script>

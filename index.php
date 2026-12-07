@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/app/bootstrap.php';
+require_once __DIR__ . '/backend/bootstrap.php';
 
-$routes = require __DIR__ . '/config/routes.php';
+$routes = require BACKEND_PATH . '/config/routes.php';
 $router = new Router($routes);
 
 $page = (string) ($_GET['page'] ?? 'dashboard');

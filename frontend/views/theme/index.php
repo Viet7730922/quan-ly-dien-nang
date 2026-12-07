@@ -75,4 +75,4 @@
     </div>
 </div>
 
-<script src="assets/js/theme-settings.js"></script>
+<script src="frontend/assets/js/theme-settings.js"></script>
