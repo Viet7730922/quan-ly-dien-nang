@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="vi" data-bs-theme="dark">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0B0F17">
+    <title><?= e($pageTitle) ?> · Campus Energy Twin</title>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="assets/css/app.css" rel="stylesheet">
+    <script src="assets/js/theme.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<nav class="navbar navbar-expand-lg app-navbar sticky-top">
+    <div class="container-fluid px-lg-4">
+        <a class="navbar-brand d-flex align-items-center gap-2" href="index.php">
+            <span class="brand-mark"><i class="bi bi-lightning-charge-fill"></i></span>
+            <span>
+                <strong>Campus Energy Twin</strong>
+                <small>Smart Building Lab</small>
+            </span>
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavigation" aria-label="Mở menu điều hướng">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="mainNavigation">
+            <ul class="navbar-nav ms-auto gap-lg-1">
+                <?php
+                $navigation = [
+                    'dashboard' => ['Tổng quan', 'bi-grid-1x2-fill'],
+                    'rooms' => ['Phòng', 'bi-building'],
+                    'anomalies' => ['Cảnh báo', 'bi-exclamation-triangle'],
+                    'reports' => ['Báo cáo', 'bi-bar-chart-line'],
+                    'theme' => ['Giao diện', 'bi-palette'],
+                ];
+                foreach ($navigation as $key => [$label, $icon]):
+                ?>
+                    <li class="nav-item">
+                        <a class="nav-link <?= $activePage === $key ? 'active' : '' ?>" href="index.php?page=<?= e($key) ?>">
+                            <i class="bi <?= e($icon) ?> me-1"></i><?= e($label) ?>
+                        </a>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<main class="container-fluid px-3 px-lg-4 py-4">

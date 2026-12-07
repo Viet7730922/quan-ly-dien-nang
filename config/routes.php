@@ -1,0 +1,35 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Bảng định tuyến URL (tương đương RouteConfig trong ASP.NET MVC - Học phần 08).
+ * Ánh xạ tham số ?page=... sang Controller và Action tương ứng.
+ */
+return [
+    'dashboard' => [
+        'controller' => 'DashboardController',
+        'action' => 'index',
+        'title' => 'Tổng quan năng lượng',
+    ],
+    'rooms' => [
+        'controller' => 'RoomController',
+        'action' => 'index',
+        'title' => 'Phòng & thiết bị',
+    ],
+    'anomalies' => [
+        'controller' => 'AnomalyController',
+        'action' => 'index',
+        'title' => 'Cảnh báo bất thường',
+    ],
+    'reports' => [
+        'controller' => 'ReportController',
+        'action' => 'index',
+        'title' => 'Báo cáo tiêu thụ',
+    ],
+    'theme' => [
+        'controller' => 'ThemeController',
+        'action' => 'index',
+        'title' => 'Tùy chỉnh giao diện',
+    ],
+];
