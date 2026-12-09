@@ -113,4 +113,186 @@ class RoomModel extends BaseModel
         );
         $statement->execute([$recordedAt, $firmwareVersion, $deviceId]);
     }
+
+    public function getFloorsWithBuildings(): array
+    {
+        return $this->pdo->query(
+            'SELECT f.id, f.floor_number, f.floor_name, b.building_code, b.building_name
+             FROM floors f
+             JOIN buildings b ON b.id = f.building_id
+             ORDER BY b.building_code, f.floor_number'
+        )->fetchAll();
+    }
+
+    public function getBuildings(): array
+    {
+        return $this->pdo->query(
+            'SELECT id, building_code, building_name FROM buildings ORDER BY building_code'
+        )->fetchAll();
+    }
+
+    public function createRoomWithDevice(array $data): array
+    {
+        $this->pdo->beginTransaction();
+        try {
+            $buildingCode = null;
+            if (!empty($data['floor_id'])) {
+                $stmt = $this->pdo->prepare(
+                    'SELECT b.building_code FROM floors f JOIN buildings b ON b.id = f.building_id WHERE f.id = ?'
+                );
+                $stmt->execute([(int) $data['floor_id']]);
+                $buildingCode = $stmt->fetchColumn() ?: null;
+            }
+
+            $roomStmt = $this->pdo->prepare(
+                'INSERT INTO rooms (floor_id, room_code, room_name, building, room_type, baseline_power, max_power, capacity, sort_order)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            );
+            $roomStmt->execute([
+                $data['floor_id'] ?: null,
+                $data['room_code'],
+                $data['room_name'],
+                $buildingCode,
+                $data['room_type'],
+                $data['baseline_power'],
+                $data['max_power'],
+                $data['capacity'] ?: null,
+                $data['sort_order'] ?? 0,
+            ]);
+            $roomId = (int) $this->pdo->lastInsertId();
+
+            $plainToken = null;
+            if ($data['device_uid'] !== '') {
+                $plainToken = bin2hex(random_bytes(16));
+                $mqttTopic = $data['mqtt_topic'] !== ''
+                    ? $data['mqtt_topic']
+                    : sprintf('campus/%s/%s/telemetry', $buildingCode ?? 'default', $data['room_code']);
+
+                $devStmt = $this->pdo->prepare(
+                    'INSERT INTO devices (room_id, device_uid, device_name, mqtt_topic, api_token_hash, firmware_version, status, installed_at)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_DATE)'
+                );
+                $devStmt->execute([
+                    $roomId,
+                    $data['device_uid'],
+                    $data['device_name'] !== '' ? $data['device_name'] : 'Công tơ ' . $data['room_code'],
+                    $mqttTopic,
+                    hash('sha256', $plainToken),
+                    '1.0.0',
+                    'offline',
+                ]);
+            }
+
+            $this->pdo->commit();
+            return ['room_id' => $roomId, 'plain_token' => $plainToken];
+        } catch (Throwable $exception) {
+            $this->pdo->rollBack();
+            throw $exception;
+        }
+    }
+
+    public function updateRoomWithDevice(int $roomId, array $data): array
+    {
+        $this->pdo->beginTransaction();
+        try {
+            $buildingCode = null;
+            if (!empty($data['floor_id'])) {
+                $stmt = $this->pdo->prepare(
+                    'SELECT b.building_code FROM floors f JOIN buildings b ON b.id = f.building_id WHERE f.id = ?'
+                );
+                $stmt->execute([(int) $data['floor_id']]);
+                $buildingCode = $stmt->fetchColumn() ?: null;
+            }
+
+            $roomStmt = $this->pdo->prepare(
+                'UPDATE rooms
+                 SET floor_id = ?, room_code = ?, room_name = ?, building = ?, room_type = ?,
+                     baseline_power = ?, max_power = ?, capacity = ?
+                 WHERE id = ?'
+            );
+            $roomStmt->execute([
+                $data['floor_id'] ?: null,
+                $data['room_code'],
+                $data['room_name'],
+                $buildingCode,
+                $data['room_type'],
+                $data['baseline_power'],
+                $data['max_power'],
+                $data['capacity'] ?: null,
+                $roomId,
+            ]);
+
+            $plainToken = null;
+            if ($data['device_uid'] !== '') {
+                $existingDev = $this->pdo->prepare('SELECT id FROM devices WHERE room_id = ? LIMIT 1');
+                $existingDev->execute([$roomId]);
+                $deviceId = $existingDev->fetchColumn();
+
+                $mqttTopic = $data['mqtt_topic'] !== ''
+                    ? $data['mqtt_topic']
+                    : sprintf('campus/%s/%s/telemetry', $buildingCode ?? 'default', $data['room_code']);
+
+                if ($deviceId) {
+                    $devStmt = $this->pdo->prepare(
+                        'UPDATE devices SET device_uid = ?, device_name = ?, mqtt_topic = ? WHERE id = ?'
+                    );
+                    $devStmt->execute([
+                        $data['device_uid'],
+                        $data['device_name'] !== '' ? $data['device_name'] : 'Công tơ ' . $data['room_code'],
+                        $mqttTopic,
+                        $deviceId,
+                    ]);
+                } else {
+                    $plainToken = bin2hex(random_bytes(16));
+                    $devStmt = $this->pdo->prepare(
+                        'INSERT INTO devices (room_id, device_uid, device_name, mqtt_topic, api_token_hash, firmware_version, status, installed_at)
+                         VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_DATE)'
+                    );
+                    $devStmt->execute([
+                        $roomId,
+                        $data['device_uid'],
+                        $data['device_name'] !== '' ? $data['device_name'] : 'Công tơ ' . $data['room_code'],
+                        $mqttTopic,
+                        hash('sha256', $plainToken),
+                        '1.0.0',
+                        'offline',
+                    ]);
+                }
+            }
+
+            $this->pdo->commit();
+            return ['plain_token' => $plainToken];
+        } catch (Throwable $exception) {
+            $this->pdo->rollBack();
+            throw $exception;
+        }
+    }
+
+    public function deleteRoom(int $roomId): int
+    {
+        $statement = $this->pdo->prepare('DELETE FROM rooms WHERE id = ?');
+        $statement->execute([$roomId]);
+
+        return $statement->rowCount();
+    }
+
+    public function regenerateDeviceToken(int $roomId): ?array
+    {
+        $stmt = $this->pdo->prepare('SELECT id, device_uid FROM devices WHERE room_id = ? LIMIT 1');
+        $stmt->execute([$roomId]);
+        $device = $stmt->fetch();
+
+        if (!$device) {
+            return null;
+        }
+
+        $plainToken = bin2hex(random_bytes(16));
+        $update = $this->pdo->prepare('UPDATE devices SET api_token_hash = ? WHERE id = ?');
+        $update->execute([hash('sha256', $plainToken), $device['id']]);
+
+        return [
+            'device_uid' => $device['device_uid'],
+            'plain_token' => $plainToken,
+        ];
+    }
 }

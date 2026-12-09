@@ -99,9 +99,16 @@ class ApiController extends BaseController
 
             if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $payload = readJsonBody();
+                $action = (string) ($payload['action'] ?? '');
+
+                if ($action === 'resolve_bulk' && is_array($payload['ids'] ?? null)) {
+                    $updated = $anomalyModel->resolveMany($payload['ids']);
+                    $this->json(['success' => true, 'updated' => $updated]);
+                }
+
                 $id = filter_var($payload['id'] ?? null, FILTER_VALIDATE_INT);
 
-                if (($payload['action'] ?? '') !== 'resolve' || !$id) {
+                if ($action !== 'resolve' || !$id) {
                     $this->json(['success' => false, 'message' => 'Yêu cầu cập nhật không hợp lệ.'], 422);
                 }
 

@@ -33,6 +33,7 @@
                     'rooms' => ['Phòng', 'bi-building'],
                     'anomalies' => ['Cảnh báo', 'bi-exclamation-triangle'],
                     'reports' => ['Báo cáo', 'bi-bar-chart-line'],
+                    'settings' => ['Cấu hình', 'bi-sliders'],
                     'theme' => ['Giao diện', 'bi-palette'],
                 ];
                 foreach ($navigation as $key => [$label, $icon]):

@@ -12,7 +12,7 @@
 </div>
 
 <section class="panel">
-    <div class="panel-header">
+    <div class="panel-header d-flex flex-wrap justify-content-between align-items-end gap-3">
         <form class="row g-2 align-items-end" method="get">
             <input type="hidden" name="page" value="anomalies">
             <div class="col-auto">
@@ -32,18 +32,57 @@
                     <?php endforeach; ?>
                 </select>
             </div>
+            <div class="col-auto">
+                <label class="form-label">Phòng</label>
+                <select class="form-select form-select-sm" name="room_id">
+                    <option value="">Tất cả phòng</option>
+                    <?php foreach ($rooms as $room): ?>
+                        <option value="<?= (int) $room['id'] ?>" <?= $roomId === (int) $room['id'] ? 'selected' : '' ?>>
+                            <?= e($room['room_code'] . ' — ' . $room['room_name']) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="col-auto">
+                <label class="form-label">Loại bất thường</label>
+                <select class="form-select form-select-sm" name="anomaly_type">
+                    <option value="">Tất cả loại</option>
+                    <?php foreach ($allowedTypes as $typeKey => $typeLabel): ?>
+                        <option value="<?= e($typeKey) ?>" <?= $anomalyType === $typeKey ? 'selected' : '' ?>><?= e($typeLabel) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
             <div class="col-auto"><button class="btn btn-sm btn-info">Lọc dữ liệu</button></div>
         </form>
+        <button type="button" class="btn btn-sm btn-outline-success d-none" id="resolveBulkBtn">
+            <i class="bi bi-check2-all me-1"></i>Xác nhận đã chọn (<span id="selectedCount">0</span>)
+        </button>
     </div>
     <div class="table-responsive">
         <table class="table app-table align-middle mb-0">
-            <thead><tr><th>Thời gian</th><th>Phòng</th><th>Loại</th><th>Chi tiết</th><th>Mức độ</th><th>Trạng thái</th><th></th></tr></thead>
+            <thead>
+                <tr>
+                    <th style="width: 36px;"><input type="checkbox" class="form-check-input" id="selectAllAnomalies" title="Chọn tất cả"></th>
+                    <th>Thời gian</th>
+                    <th>Phòng</th>
+                    <th>Loại</th>
+                    <th>Chi tiết</th>
+                    <th>Mức độ</th>
+                    <th>Trạng thái</th>
+                    <th></th>
+                </tr>
+            </thead>
             <tbody>
             <?php if (!$anomalies): ?>
-                <tr><td colspan="7"><div class="empty-state py-5"><i class="bi bi-shield-check"></i><span>Không có cảnh báo phù hợp bộ lọc.</span></div></td></tr>
+                <tr><td colspan="8"><div class="empty-state py-5"><i class="bi bi-shield-check"></i><span>Không có cảnh báo phù hợp bộ lọc.</span></div></td></tr>
             <?php endif; ?>
             <?php foreach ($anomalies as $anomaly): ?>
                 <tr id="anomaly-<?= (int) $anomaly['id'] ?>">
+                    <td>
+                        <?php if (!$anomaly['is_resolved']): ?>
+                            <input type="checkbox" class="form-check-input anomaly-checkbox" value="<?= (int) $anomaly['id'] ?>">
+                        <?php endif; ?>
+                    </td>
                     <td><?= e(utcDate($anomaly['detected_at'])) ?></td>
                     <td><strong><?= e($anomaly['room_code']) ?></strong><small><?= e($anomaly['room_name']) ?></small></td>
                     <td><code><?= e($anomaly['anomaly_type']) ?></code></td>
@@ -63,6 +102,43 @@
 </section>
 
 <script>
+const selectAllEl = document.getElementById('selectAllAnomalies');
+const bulkBtn = document.getElementById('resolveBulkBtn');
+const selectedCountEl = document.getElementById('selectedCount');
+
+function updateBulkButton() {
+    const checked = document.querySelectorAll('.anomaly-checkbox:checked');
+    selectedCountEl.textContent = String(checked.length);
+    bulkBtn.classList.toggle('d-none', checked.length === 0);
+}
+
+selectAllEl?.addEventListener('change', () => {
+    document.querySelectorAll('.anomaly-checkbox').forEach((cb) => {
+        cb.checked = selectAllEl.checked;
+    });
+    updateBulkButton();
+});
+
+document.querySelectorAll('.anomaly-checkbox').forEach((cb) => {
+    cb.addEventListener('change', updateBulkButton);
+});
+
+bulkBtn?.addEventListener('click', async () => {
+    const ids = Array.from(document.querySelectorAll('.anomaly-checkbox:checked')).map((cb) => Number(cb.value));
+    if (!ids.length) return;
+    bulkBtn.disabled = true;
+    const response = await fetch('backend/api/get_anomalies.php', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({action: 'resolve_bulk', ids})
+    });
+    if (response.ok) {
+        window.location.reload();
+    } else {
+        bulkBtn.disabled = false;
+    }
+});
+
 document.querySelectorAll('.resolve-anomaly').forEach((button) => {
     button.addEventListener('click', async () => {
         button.disabled = true;

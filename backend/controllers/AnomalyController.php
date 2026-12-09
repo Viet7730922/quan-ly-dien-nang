@@ -11,10 +11,21 @@ class AnomalyController extends BaseController
     {
         $severity = (string) ($_GET['severity'] ?? '');
         $status = (string) ($_GET['status'] ?? 'open');
+        $roomId = requestInt('room_id');
+        $anomalyType = (string) ($_GET['anomaly_type'] ?? '');
         $allowedSeverities = ['low', 'medium', 'high', 'critical'];
+        $allowedTypes = [
+            'overload' => 'Quá tải (overload)',
+            'sudden_spike' => 'Tăng đột ngột (sudden_spike)',
+            'zscore' => 'Z-score (zscore)',
+            'night_high' => 'Tải cao ban đêm (night_high)',
+            'moving_avg' => 'Trung bình trượt (moving_avg)',
+            'missing_data' => 'Mất dữ liệu (missing_data)',
+        ];
 
         $anomalyModel = new AnomalyModel();
-        $anomalies = $anomalyModel->getFiltered($status, $severity, null, 200, true);
+        $roomModel = new RoomModel();
+        $anomalies = $anomalyModel->getFiltered($status, $severity, $roomId, 200, true, $anomalyType);
         $openBySeverity = $anomalyModel->countOpenBySeverity();
 
         $this->render('anomalies/index', [
@@ -22,7 +33,11 @@ class AnomalyController extends BaseController
             'pageTitle' => $context['pageTitle'],
             'severity' => $severity,
             'status' => $status,
+            'roomId' => $roomId,
+            'anomalyType' => $anomalyType,
+            'rooms' => $roomModel->getSimpleList(),
             'allowedSeverities' => $allowedSeverities,
+            'allowedTypes' => $allowedTypes,
             'anomalies' => $anomalies,
             'openBySeverity' => $openBySeverity,
         ]);

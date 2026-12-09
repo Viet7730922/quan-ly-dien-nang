@@ -3,6 +3,9 @@ const {colors: chartColors, withAlpha} = window.energyTheme;
 window.energyTheme.updateCharts();
 let reportChart;
 let energyChart;
+let lastPoints = [];
+let lastInterval = 'daily';
+const unitPriceVnd = Number(filters?.dataset?.price || 3000);
 
 function formatPeriod(value, interval) {
     const normalized = value.length > 10 ? value.replace(' ', 'T') + 'Z' : value + 'T00:00:00';
@@ -23,15 +26,40 @@ async function loadReport() {
     const response = await fetch('backend/api/get_power_data.php?' + query.toString(), {cache: 'no-store'});
     const payload = await response.json();
     const points = payload.data || [];
+    lastPoints = points;
+    lastInterval = interval;
+
     const energy = points.reduce((total, point) => total + Number(point.energy_kwh || 0), 0);
+    const costVnd = energy * unitPriceVnd;
     const average = points.length ? points.reduce((total, point) => total + Number(point.avg_power_w || 0), 0) / points.length : 0;
     const peak = points.reduce((maximum, point) => Math.max(maximum, Number(point.max_power_w || 0)), 0);
     const samples = points.reduce((total, point) => total + Number(point.sample_count || 0), 0);
 
     document.getElementById('reportEnergy').textContent = energy.toLocaleString('vi-VN', {maximumFractionDigits: 2}) + ' kWh';
+    document.getElementById('reportCost').textContent = Math.round(costVnd).toLocaleString('vi-VN') + ' đ';
     document.getElementById('reportAverage').textContent = (average / 1000).toLocaleString('vi-VN', {maximumFractionDigits: 2}) + ' kW';
     document.getElementById('reportPeak').textContent = (peak / 1000).toLocaleString('vi-VN', {maximumFractionDigits: 2}) + ' kW';
-    document.getElementById('reportSamples').textContent = samples.toLocaleString('vi-VN');
+    document.getElementById('reportSamples').textContent = samples.toLocaleString('vi-VN') + ' mẫu';
+
+    const tbody = document.getElementById('reportTableBody');
+    if (tbody) {
+        if (!points.length) {
+            tbody.innerHTML = '<tr><td colspan="6" class="text-center text-secondary py-4">Không có dữ liệu trong khoảng thời gian đã chọn.</td></tr>';
+        } else {
+            tbody.innerHTML = points.map((point) => {
+                const pEnergy = Number(point.energy_kwh || 0);
+                const pCost = Math.round(pEnergy * unitPriceVnd);
+                return `<tr>
+                    <td>${formatPeriod(point.period_start, interval)}</td>
+                    <td>${Number(point.avg_power_w || 0).toLocaleString('vi-VN', {maximumFractionDigits: 1})}</td>
+                    <td>${Number(point.max_power_w || 0).toLocaleString('vi-VN', {maximumFractionDigits: 1})}</td>
+                    <td>${pEnergy.toLocaleString('vi-VN', {maximumFractionDigits: 3})}</td>
+                    <td>${pCost.toLocaleString('vi-VN')} đ</td>
+                    <td>${Number(point.sample_count || 0).toLocaleString('vi-VN')}</td>
+                </tr>`;
+            }).join('');
+        }
+    }
 
     const labels = points.map((point) => formatPeriod(point.period_start, interval));
     reportChart?.destroy();
@@ -95,6 +123,30 @@ async function loadReport() {
         }
     });
 }
+
+document.getElementById('exportCsvBtn')?.addEventListener('click', () => {
+    if (!lastPoints.length) return;
+    const header = ['Thoi gian', 'Cong suat TB (W)', 'Cong suat cuc dai (W)', 'Dien nang (kWh)', 'Chi phi uoc tinh (VND)', 'So mau'];
+    const rows = lastPoints.map((point) => {
+        const pEnergy = Number(point.energy_kwh || 0);
+        return [
+            `"${formatPeriod(point.period_start, lastInterval)}"`,
+            Number(point.avg_power_w || 0).toFixed(2),
+            Number(point.max_power_w || 0).toFixed(2),
+            pEnergy.toFixed(4),
+            Math.round(pEnergy * unitPriceVnd),
+            Number(point.sample_count || 0)
+        ].join(',');
+    });
+    const csv = '\uFEFF' + [header.join(','), ...rows].join('\r\n');
+    const blob = new Blob([csv], {type: 'text/csv;charset=utf-8;'});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `bao-cao-dien-nang-${lastInterval}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+});
 
 filters.addEventListener('submit', (event) => {
     event.preventDefault();

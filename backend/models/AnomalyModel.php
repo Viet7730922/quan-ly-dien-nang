@@ -45,9 +45,11 @@ class AnomalyModel extends BaseModel
         string $severity = '',
         ?int $roomId = null,
         int $limit = 200,
-        bool $orderBySeverity = true
+        bool $orderBySeverity = true,
+        string $anomalyType = ''
     ): array {
         $allowedSeverities = ['low', 'medium', 'high', 'critical'];
+        $allowedTypes = ['zscore', 'moving_avg', 'night_high', 'sudden_spike', 'missing_data', 'overload'];
         $conditions = [];
         $parameters = [];
 
@@ -58,6 +60,10 @@ class AnomalyModel extends BaseModel
         if (in_array($severity, $allowedSeverities, true)) {
             $conditions[] = 'a.severity = ?';
             $parameters[] = $severity;
+        }
+        if (in_array($anomalyType, $allowedTypes, true)) {
+            $conditions[] = 'a.anomaly_type = ?';
+            $parameters[] = $anomalyType;
         }
         if ($status === 'open') {
             $conditions[] = 'a.is_resolved = 0';
@@ -96,6 +102,24 @@ class AnomalyModel extends BaseModel
              WHERE id = ?'
         );
         $statement->execute([$id]);
+
+        return $statement->rowCount();
+    }
+
+    public function resolveMany(array $ids): int
+    {
+        $cleanIds = array_values(array_unique(array_filter(array_map('intval', $ids), static fn (int $id): bool => $id > 0)));
+        if (!$cleanIds) {
+            return 0;
+        }
+
+        $placeholders = implode(',', array_fill(0, count($cleanIds), '?'));
+        $statement = $this->pdo->prepare(
+            "UPDATE anomalies
+             SET is_resolved = 1, resolved_at = UTC_TIMESTAMP()
+             WHERE id IN ($placeholders) AND is_resolved = 0"
+        );
+        $statement->execute($cleanIds);
 
         return $statement->rowCount();
     }

@@ -32,4 +32,9 @@ return [
         'action' => 'index',
         'title' => 'Tùy chỉnh giao diện',
     ],
+    'settings' => [
+        'controller' => 'SettingsController',
+        'action' => 'index',
+        'title' => 'Cấu hình hệ thống',
+    ],
 ];
