@@ -11,7 +11,7 @@ SCT-013 / PZEM / ATM90E32
            │ MQTT hoặc HTTPS
            ▼
  Mosquitto + MQTT collector
-           │ POST /api/ingest.php
+           │ POST /backend/api/ingest.php
            ▼
  MySQL ── anomaly detector ── aggregate workers
            │
@@ -28,17 +28,17 @@ Dashboard hiện cung cấp HTTP ingestion để dễ thử nghiệm. Khi dùng 
 - Apache/XAMPP
 - Trình duyệt hiện đại có WebGL
 
-Bootstrap, Chart.js và Three.js được tải từ jsDelivr nên máy xem dashboard cần truy cập Internet. Có thể tải các thư viện này vào assets/vendor nếu cần chạy hoàn toàn ngoại tuyến.
+Bootstrap, Chart.js và Three.js được tải từ jsDelivr nên máy xem dashboard cần truy cập Internet. Có thể tải các thư viện này vào frontend/assets/vendor nếu cần chạy hoàn toàn ngoại tuyến.
 
 ## Cài đặt nhanh trên XAMPP
 
 1. Khởi động Apache và MySQL.
-2. Mở phpMyAdmin, chọn mục **Import**, sau đó import sql/database.sql.
+2. Mở phpMyAdmin, chọn mục **Import**, sau đó import database/database.sql.
 3. Nếu MySQL không dùng tài khoản mặc định của XAMPP, đặt các biến môi trường DB_HOST, DB_PORT, DB_USER, DB_PASS, DB_NAME.
 4. Tạo dữ liệu mô phỏng:
 
 ~~~powershell
-php scripts/generate_data.php --days=14
+php backend/scripts/generate_data.php --days=14
 ~~~
 
 5. Truy cập:
@@ -47,7 +47,7 @@ php scripts/generate_data.php --days=14
 http://localhost/quan-ly-dien-nang/
 ~~~
 
-Lược đồ cũ của dự án không tương thích đầy đủ với bản MVP này. Nếu đã import phiên bản cũ nhưng chưa có dữ liệu cần giữ, hãy tạo lại database bằng sql/database.sql.
+Lược đồ cũ của dự án không tương thích đầy đủ với bản MVP này. Nếu đã import phiên bản cũ nhưng chưa có dữ liệu cần giữ, hãy tạo lại database bằng database/database.sql.
 
 ## Tùy chỉnh giao diện
 
@@ -60,7 +60,7 @@ Thay đổi được áp dụng ngay cho toàn bộ giao diện, biểu đồ v�
 Endpoint:
 
 ~~~text
-POST /quan-ly-dien-nang/api/ingest.php
+POST /quan-ly-dien-nang/backend/api/ingest.php
 Content-Type: application/json
 X-Device-Token: demo-P101-token
 ~~~
@@ -95,16 +95,16 @@ campus/{building}/{room}/telemetry
 
 | Endpoint | Chức năng |
 |---|---|
-| GET api/live_metrics.php | Trạng thái mới nhất của mọi phòng |
-| GET api/get_power_data.php | Chuỗi thời gian raw, 5 phút, giờ, ngày hoặc tháng |
-| GET api/get_anomalies.php | Danh sách bất thường |
-| POST api/get_anomalies.php | Xác nhận một cảnh báo |
-| POST api/ingest.php | Nhận telemetry đã xác thực từ thiết bị |
+| GET backend/api/live_metrics.php | Trạng thái mới nhất của mọi phòng |
+| GET backend/api/get_power_data.php | Chuỗi thời gian raw, 5 phút, giờ, ngày hoặc tháng |
+| GET backend/api/get_anomalies.php | Danh sách bất thường |
+| POST backend/api/get_anomalies.php | Xác nhận một cảnh báo |
+| POST backend/api/ingest.php | Nhận telemetry đã xác thực từ thiết bị |
 
 Ví dụ truy vấn:
 
 ~~~text
-api/get_power_data.php?room_id=1&interval=hourly&from=2026-11-01&to=2026-11-11
+backend/api/get_power_data.php?room_id=1&interval=hourly&from=2026-11-01&to=2026-11-11
 ~~~
 
 ## Phát hiện bất thường
@@ -117,10 +117,10 @@ Pipeline hybrid-v1 kết hợp:
 - Tải cao ban đêm đối với phòng học/phòng máy
 - Khoảng trống telemetry dài hơn chu kỳ dự kiến
 
-Các ngưỡng nằm trong bảng settings. Endpoint ingestion chạy phát hiện theo thời gian thực; script batch dùng để quét lại dữ liệu lịch sử:
+Các ngưỡng nằm trong bảng settings (có thể chỉnh trực tiếp tại `index.php?page=settings`). Endpoint ingestion chạy phát hiện theo thời gian thực; script batch dùng để quét lại dữ liệu lịch sử:
 
 ~~~powershell
-php scripts/detect_anomalies.php --days=7
+php backend/scripts/detect_anomalies.php --days=7
 ~~~
 
 ## Tổng hợp dữ liệu
@@ -128,7 +128,7 @@ php scripts/detect_anomalies.php --days=7
 Các bảng room_statistics_hourly, room_statistics_daily và room_statistics_monthly giúp báo cáo không phải quét toàn bộ telemetry. Chạy thủ công:
 
 ~~~powershell
-php scripts/aggregate.php --days=90
+php backend/scripts/aggregate.php --days=90
 ~~~
 
 Trong môi trường thật nên đặt lịch:
@@ -142,14 +142,27 @@ Các thao tác tổng hợp sử dụng upsert nên có thể chạy lại an to
 
 ## Cấu trúc chính
 
+Hệ thống được tổ chức theo 3 thư mục lớn (`backend/`, `frontend/`, `database/`) kết hợp mô hình MVC và kiến trúc 3 lớp:
+
 ~~~text
-api/        REST ingestion và query
-assets/     CSS, Three.js dashboard, biểu đồ báo cáo
-config/     Kết nối MySQL
-includes/   Hàm dùng chung, detection và aggregation
-pages/      Dashboard, phòng, cảnh báo, báo cáo
-scripts/    Simulator và batch jobs
-sql/        Lược đồ cùng dữ liệu cấu hình mẫu
+index.php                    Front Controller (điểm vào duy nhất cho giao diện web)
+backend/
+  bootstrap.php              Nạp cấu hình, helper và autoloader OOP
+  config/                    database.php (Singleton PDO), routes.php (định tuyến URL)
+  core/                      BaseController, BaseModel, Router
+  controllers/               Dashboard, Room, Anomaly, Report, Settings, Theme, Api
+  models/                    RoomModel, PowerReadingModel, AnomalyModel, SettingModel
+  services/                  AnomalyDetectorService (Z-score), AggregationService
+  includes/                  Hàm tiện ích dùng chung & wrapper tương thích
+  api/                       REST ingestion và query JSON
+  scripts/                   Simulator và batch jobs (CLI)
+frontend/
+  views/                     Layouts (header, footer) và giao diện từng trang
+  assets/                    CSS, Three.js dashboard, biểu đồ báo cáo, theme JS
+database/
+  database.sql               Lược đồ CSDL quan hệ cùng dữ liệu cấu hình mẫu
+tests/
+  theme.test.cjs             Kiểm thử tự động giao diện (node --test)
 ~~~
 
 ## Lưu ý phần cứng
