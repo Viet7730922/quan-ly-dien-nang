@@ -115,6 +115,9 @@ if ($mode === 'history') {
         $powerW = round(((float)$data['power_kw']) * 1000, 3);
         $voltageV = (float)$data['voltage_v'];
         $currentA = (float)$data['current_a'];
+        $powerFactor = isset($data['power_factor'])
+            ? max(0.0, min(1.0, (float)$data['power_factor']))
+            : null;
 
         // Tính sản lượng tích lũy dựa trên bản ghi liền trước
         $prevStmt = $pdo->prepare("SELECT recorded_at, energy_kwh FROM power_readings WHERE device_id = ? ORDER BY recorded_at DESC LIMIT 1");
@@ -128,8 +131,8 @@ if ($mode === 'history') {
         try {
             $ins = $pdo->prepare("
                 INSERT IGNORE INTO power_readings
-                (room_id, device_id, recorded_at, sequence_no, voltage_v, current_a, power_w, energy_kwh, quality, is_missing)
-                VALUES (:room_id, :device_id, :recorded_at, :seq, :v, :a, :w, :kwh, 'good', 0)
+                (room_id, device_id, recorded_at, sequence_no, voltage_v, current_a, power_w, power_factor, energy_kwh, quality, is_missing)
+                VALUES (:room_id, :device_id, :recorded_at, :seq, :v, :a, :w, :pf, :kwh, 'good', 0)
             ");
             $ins->execute([
                 'room_id' => $r['room_id'],
@@ -139,6 +142,7 @@ if ($mode === 'history') {
                 'v' => $voltageV,
                 'a' => $currentA,
                 'w' => $powerW,
+                'pf' => $powerFactor,
                 'kwh' => round($cumulativeKwh, 6),
             ]);
 
