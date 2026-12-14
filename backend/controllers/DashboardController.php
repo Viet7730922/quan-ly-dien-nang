@@ -40,6 +40,7 @@ class DashboardController extends BaseController
             'openAnomalies' => $anomalyModel->countOpen(),
             'recentAnomalies' => $anomalyModel->getRecentOpen(6),
             'csrfToken' => $context['csrfToken'],
+            'currentUser' => $context['currentUser'],
             'canOperate' => AuthService::userHasRole($context['currentUser'], ['admin', 'operator']),
         ]);
     }

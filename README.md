@@ -81,7 +81,7 @@ http://localhost/quan-ly-dien-nang/
 
 ## Đăng nhập và phân quyền
 
-Tạo thêm tài khoản bằng `backend/scripts/create_user.php --username=<tên> --role=<vai trò>`; truyền mật khẩu qua stdin, không đặt mật khẩu trong tham số dòng lệnh. Vai trò:
+Người dùng có thể tự đăng ký từ liên kết ở trang đăng nhập; mọi tài khoản tự đăng ký luôn nhận vai trò `viewer`. Admin có thể tạo tài khoản vận hành/quản trị bằng `backend/scripts/create_user.php --username=<tên> --role=<vai trò>`; truyền mật khẩu qua stdin, không đặt mật khẩu trong tham số dòng lệnh. Menu ảnh đại diện mở thông tin tài khoản và đăng xuất. Vai trò:
 
 | Vai trò | Quyền |
 |---|---|

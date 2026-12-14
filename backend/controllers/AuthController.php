@@ -57,6 +57,63 @@ class AuthController extends BaseController
         ]);
     }
 
+    public function register(array $context): void
+    {
+        if ((new AuthService())->currentUser() !== null) {
+            header('Location: index.php?page=dashboard');
+            exit;
+        }
+
+        $error = null;
+        $usernameValue = $_POST['username'] ?? '';
+        $username = is_string($usernameValue) ? trim($usernameValue) : '';
+        $csrfToken = AuthService::csrfToken();
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            if (!AuthService::isValidCsrf($_POST['_csrf_token'] ?? null)) {
+                http_response_code(403);
+                $error = 'Phiên đăng ký đã hết hạn. Hãy tải lại trang và thử lại.';
+            } else {
+                $password = $_POST['password'] ?? '';
+                $passwordConfirmation = $_POST['password_confirmation'] ?? '';
+                $password = is_string($password) ? $password : '';
+                $passwordConfirmation = is_string($passwordConfirmation) ? $passwordConfirmation : '';
+
+                if (!preg_match('/^[A-Za-z0-9._-]{3,50}$/', $username)) {
+                    $error = 'Tên đăng nhập phải dài 3–50 ký tự và chỉ gồm chữ, số, dấu chấm, gạch ngang hoặc gạch dưới.';
+                } elseif (strlen($password) < 12) {
+                    $error = 'Mật khẩu phải có ít nhất 12 ký tự.';
+                } elseif (!hash_equals($password, $passwordConfirmation)) {
+                    $error = 'Mật khẩu xác nhận không khớp.';
+                } else {
+                    try {
+                        $user = (new AuthService())->registerViewer($username, $password);
+                        AuthService::signIn($user);
+                        header('Location: index.php?page=dashboard');
+                        exit;
+                    } catch (PDOException $exception) {
+                        if ($exception->getCode() !== '23000') {
+                            throw $exception;
+                        }
+                        $error = 'Tên đăng nhập này đã được sử dụng.';
+                    }
+                }
+            }
+        }
+
+        $this->render('auth/register', [
+            'activePage' => 'register',
+            'pageTitle' => 'Đăng ký tài khoản',
+            'currentUser' => null,
+            'csrfToken' => $csrfToken,
+            'username' => $username,
+            'error' => $error,
+        ]);
+    }
+
     public function logout(array $context): void
     {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {

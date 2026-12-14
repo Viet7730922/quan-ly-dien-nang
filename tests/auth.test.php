@@ -61,6 +61,11 @@ try {
         assertAuthSame('operator', $user['role'] ?? null);
     });
 
+    runAuthTest('registers new accounts with viewer-only access', static function () use ($auth): void {
+        $user = $auth->registerViewer('registered-' . bin2hex(random_bytes(5)), 'registration-test-123');
+        assertAuthSame('viewer', $user['role'] ?? null);
+    });
+
     runAuthTest('rejects invalid passwords and inactive accounts', static function () use ($auth, $username): void {
         assertAuthSame(null, $auth->authenticate($username, 'wrong-password'));
         assertAuthSame(null, $auth->authenticate($username . '-disabled', 'test-password-123'));

@@ -87,6 +87,20 @@ final class AuthService
         ];
     }
 
+    public function registerViewer(string $username, string $password): array
+    {
+        $statement = $this->pdo->prepare(
+            "INSERT INTO users (username, password_hash, role) VALUES (?, ?, 'viewer')"
+        );
+        $statement->execute([$username, password_hash($password, PASSWORD_DEFAULT)]);
+
+        return [
+            'id' => (int) $this->pdo->lastInsertId(),
+            'username' => $username,
+            'role' => 'viewer',
+        ];
+    }
+
     public static function signIn(array $user): void
     {
         self::startSession();

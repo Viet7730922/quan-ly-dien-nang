@@ -18,6 +18,8 @@ class ReportController extends BaseController
             'pageTitle' => $context['pageTitle'],
             'rooms' => $roomModel->getSimpleList(),
             'electricityPrice' => $electricityPrice,
+            'currentUser' => $context['currentUser'],
+            'csrfToken' => $context['csrfToken'],
         ]);
     }
 }

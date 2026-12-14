@@ -26,8 +26,48 @@
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavigation" aria-label="Mở menu điều hướng">
             <span class="navbar-toggler-icon"></span>
         </button>
+        <?php
+        $roleLabels = [
+            'admin' => 'Quản trị',
+            'operator' => 'Vận hành',
+            'viewer' => 'Chỉ xem',
+        ];
+        $avatarInitial = mb_strtoupper(mb_substr($currentUser['username'], 0, 1));
+        ?>
+        <div class="dropdown account-menu ms-auto ms-lg-3 order-lg-3">
+            <button
+                class="account-avatar"
+                type="button"
+                id="accountMenuButton"
+                data-bs-toggle="dropdown"
+                aria-expanded="false"
+                aria-label="Mở menu tài khoản"
+                title="<?= e($currentUser['username']) ?>"
+            >
+                <?= e($avatarInitial) ?>
+            </button>
+            <div class="dropdown-menu dropdown-menu-end account-dropdown p-2" aria-labelledby="accountMenuButton">
+                <div class="account-dropdown-summary">
+                    <span class="account-avatar account-avatar-small" aria-hidden="true"><?= e($avatarInitial) ?></span>
+                    <span class="min-w-0">
+                        <strong class="d-block text-truncate"><?= e($currentUser['username']) ?></strong>
+                        <small class="text-secondary"><?= e($roleLabels[$currentUser['role']] ?? $currentUser['role']) ?></small>
+                    </span>
+                </div>
+                <hr class="dropdown-divider">
+                <a class="dropdown-item rounded-2" href="index.php?page=account">
+                    <i class="bi bi-person-vcard me-2"></i>Thông tin tài khoản
+                </a>
+                <form method="post" action="index.php?page=logout" class="m-0">
+                    <input type="hidden" name="_csrf_token" value="<?= e($csrfToken) ?>">
+                    <button class="dropdown-item rounded-2 text-danger" type="submit">
+                        <i class="bi bi-box-arrow-right me-2"></i>Đăng xuất
+                    </button>
+                </form>
+            </div>
+        </div>
         <div class="collapse navbar-collapse" id="mainNavigation">
-            <ul class="navbar-nav ms-auto gap-lg-1">
+            <ul class="navbar-nav ms-lg-auto gap-lg-1">
                 <?php
                 $navigation = [
                     'dashboard' => ['Tổng quan', 'bi-grid-1x2-fill'],
@@ -48,23 +88,6 @@
                         </a>
                     </li>
                 <?php endforeach; ?>
-                <li class="nav-item d-flex align-items-center ms-lg-2">
-                    <span class="nav-link small text-secondary" title="<?= e($currentUser['role']) ?>">
-                        <?= e($currentUser['username']) ?> · <?= e([
-                            'admin' => 'Quản trị',
-                            'operator' => 'Vận hành',
-                            'viewer' => 'Chỉ xem',
-                        ][$currentUser['role']] ?? $currentUser['role']) ?>
-                    </span>
-                </li>
-                <li class="nav-item d-flex align-items-center">
-                    <form method="post" action="index.php?page=logout" class="m-0">
-                        <input type="hidden" name="_csrf_token" value="<?= e($csrfToken) ?>">
-                        <button class="btn btn-sm btn-outline-secondary" type="submit">
-                            <i class="bi bi-box-arrow-right me-1"></i>Đăng xuất
-                        </button>
-                    </form>
-                </li>
             </ul>
         </div>
     </div>

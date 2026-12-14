@@ -143,6 +143,7 @@ class SettingsController extends BaseController
             'flashSuccess' => $flashSuccess,
             'flashErrors' => $flashErrors,
             'csrfToken' => $context['csrfToken'],
+            'currentUser' => $context['currentUser'],
         ]);
     }
 }

@@ -25,6 +25,8 @@ class ThemeController extends BaseController
             'activePage' => $context['activePage'],
             'pageTitle' => $context['pageTitle'],
             'themeFields' => $themeFields,
+            'currentUser' => $context['currentUser'],
+            'csrfToken' => $context['csrfToken'],
         ]);
     }
 }

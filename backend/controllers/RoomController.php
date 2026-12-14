@@ -140,6 +140,7 @@ class RoomController extends BaseController
             'generatedToken' => $generatedToken,
             'canManageRooms' => AuthService::userHasRole($context['currentUser'], ['admin']),
             'csrfToken' => $context['csrfToken'],
+            'currentUser' => $context['currentUser'],
         ]);
     }
 }

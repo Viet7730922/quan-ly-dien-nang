@@ -34,6 +34,9 @@
                         <i class="bi bi-box-arrow-in-right me-1"></i>Đăng nhập
                     </button>
                 </form>
+                <p class="text-center text-secondary mt-4 mb-0">
+                    Chưa có tài khoản? <a href="index.php?page=register">Đăng ký</a>
+                </p>
             </section>
         </div>
     </div>

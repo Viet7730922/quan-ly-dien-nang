@@ -142,6 +142,56 @@ body {
     text-transform: uppercase;
 }
 .navbar-toggler-icon { background-image: var(--app-navigation-icon, var(--bs-navbar-toggler-icon-bg)); }
+.account-avatar {
+    display: inline-grid;
+    width: 2.45rem;
+    height: 2.45rem;
+    flex: 0 0 auto;
+    place-items: center;
+    padding: 0;
+    color: var(--app-on-telemetry);
+    font-weight: 700;
+    background: var(--app-telemetry);
+    border: 2px solid color-mix(in srgb, var(--app-telemetry) 55%, var(--app-text));
+    border-radius: 50%;
+}
+.account-avatar:hover,
+.account-avatar:focus-visible {
+    filter: brightness(1.12);
+    outline: 2px solid color-mix(in srgb, var(--app-telemetry) 45%, transparent);
+    outline-offset: 2px;
+}
+.account-avatar-small {
+    width: 2rem;
+    height: 2rem;
+    font-size: .85rem;
+}
+.account-avatar-large {
+    width: 3.5rem;
+    height: 3.5rem;
+    font-size: 1.25rem;
+}
+.account-dropdown {
+    min-width: 15rem;
+    background: var(--app-panel);
+    border-color: var(--app-border);
+    box-shadow: 0 .75rem 2rem rgba(0, 0, 0, .3);
+}
+.account-dropdown-summary {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .5rem;
+}
+.account-dropdown .dropdown-item {
+    color: var(--app-text);
+}
+.account-dropdown .dropdown-item:hover,
+.account-dropdown .dropdown-item:focus {
+    color: var(--app-text);
+    background: color-mix(in srgb, var(--app-telemetry) 12%, var(--app-panel));
+}
+.account-details { max-width: 42rem; }
 .brand-mark {
     display: grid;
     width: 2.3rem;
