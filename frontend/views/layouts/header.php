@@ -13,6 +13,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
 </head>
 <body>
+<?php if (!empty($currentUser)): ?>
 <nav class="navbar navbar-expand-lg app-navbar sticky-top">
     <div class="container-fluid px-lg-4">
         <a class="navbar-brand d-flex align-items-center gap-2" href="index.php">
@@ -37,6 +38,9 @@
                     'theme' => ['Giao diện', 'bi-palette'],
                 ];
                 foreach ($navigation as $key => [$label, $icon]):
+                    if ($key === 'settings' && $currentUser['role'] !== 'admin') {
+                        continue;
+                    }
                 ?>
                     <li class="nav-item">
                         <a class="nav-link <?= $activePage === $key ? 'active' : '' ?>" href="index.php?page=<?= e($key) ?>">
@@ -44,9 +48,27 @@
                         </a>
                     </li>
                 <?php endforeach; ?>
+                <li class="nav-item d-flex align-items-center ms-lg-2">
+                    <span class="nav-link small text-secondary" title="<?= e($currentUser['role']) ?>">
+                        <?= e($currentUser['username']) ?> · <?= e([
+                            'admin' => 'Quản trị',
+                            'operator' => 'Vận hành',
+                            'viewer' => 'Chỉ xem',
+                        ][$currentUser['role']] ?? $currentUser['role']) ?>
+                    </span>
+                </li>
+                <li class="nav-item d-flex align-items-center">
+                    <form method="post" action="index.php?page=logout" class="m-0">
+                        <input type="hidden" name="_csrf_token" value="<?= e($csrfToken) ?>">
+                        <button class="btn btn-sm btn-outline-secondary" type="submit">
+                            <i class="bi bi-box-arrow-right me-1"></i>Đăng xuất
+                        </button>
+                    </form>
+                </li>
             </ul>
         </div>
     </div>
 </nav>
+<?php endif; ?>
 
 <main class="container-fluid px-3 px-lg-4 py-4">

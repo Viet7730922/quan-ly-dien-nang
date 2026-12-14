@@ -41,6 +41,8 @@ class AnomalyController extends BaseController
             'allowedTypes' => $allowedTypes,
             'anomalies' => $anomalies,
             'openBySeverity' => $openBySeverity,
+            'canResolve' => AuthService::userHasRole($context['currentUser'], ['admin', 'operator']),
+            'csrfToken' => $context['csrfToken'],
         ]);
     }
 }

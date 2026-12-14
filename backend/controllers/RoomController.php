@@ -15,6 +15,15 @@ class RoomController extends BaseController
         $generatedToken = null;
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            if (!AuthService::userHasRole($context['currentUser'], ['admin'])) {
+                http_response_code(403);
+                exit('Bạn không có quyền quản lý phòng và thiết bị.');
+            }
+            if (!AuthService::isValidCsrf($_POST['_csrf_token'] ?? null)) {
+                http_response_code(403);
+                exit('Token bảo mật không hợp lệ.');
+            }
+
             $action = (string) ($_POST['action'] ?? '');
 
             try {
@@ -129,6 +138,8 @@ class RoomController extends BaseController
             'flashSuccess' => $flashSuccess,
             'flashError' => $flashError,
             'generatedToken' => $generatedToken,
+            'canManageRooms' => AuthService::userHasRole($context['currentUser'], ['admin']),
+            'csrfToken' => $context['csrfToken'],
         ]);
     }
 }

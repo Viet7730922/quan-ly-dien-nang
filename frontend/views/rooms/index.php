@@ -4,9 +4,11 @@
         <h1 class="h3 mb-1">Phòng và thiết bị đo</h1>
         <p class="text-secondary mb-0">Thông tin ESP32, chỉ số mới nhất và mức tải so với ngưỡng thiết kế.</p>
     </div>
-    <button type="button" class="btn btn-info" id="openCreateRoomBtn">
-        <i class="bi bi-plus-lg me-1"></i>Thêm phòng
-    </button>
+    <?php if ($canManageRooms): ?>
+        <button type="button" class="btn btn-info" id="openCreateRoomBtn">
+            <i class="bi bi-plus-lg me-1"></i>Thêm phòng
+        </button>
+    <?php endif; ?>
 </div>
 
 <?php if (!empty($flashSuccess)): ?>
@@ -135,31 +137,36 @@
                 <button type="button" class="btn btn-sm btn-outline-info flex-grow-1 view-room-btn" data-id="<?= (int) $room['id'] ?>" data-title="<?= e($room['room_code'] . ' — ' . $room['room_name']) ?>">
                     <i class="bi bi-graph-up me-1"></i>Chi tiết
                 </button>
-                <button type="button" class="btn btn-sm btn-outline-secondary edit-room-btn" data-room="<?= $roomJson ?>" title="Sửa phòng">
-                    <i class="bi bi-pencil"></i>
-                </button>
-                <?php if (!empty($room['device_uid'])): ?>
-                    <form method="post" action="index.php?page=rooms" class="d-inline" onsubmit="return confirm('Cấp lại token mới cho thiết bị <?= e($room['device_uid']) ?>? Token cũ sẽ ngừng hoạt động.');">
-                        <input type="hidden" name="action" value="regenerate_token">
+                <?php if ($canManageRooms): ?>
+                    <button type="button" class="btn btn-sm btn-outline-secondary edit-room-btn" data-room="<?= $roomJson ?>" title="Sửa phòng">
+                        <i class="bi bi-pencil"></i>
+                    </button>
+                    <?php if (!empty($room['device_uid'])): ?>
+                        <form method="post" action="index.php?page=rooms" class="d-inline" onsubmit="return confirm('Cấp lại token mới cho thiết bị <?= e($room['device_uid']) ?>? Token cũ sẽ ngừng hoạt động.');">
+                            <input type="hidden" name="_csrf_token" value="<?= e($csrfToken) ?>">
+                            <input type="hidden" name="action" value="regenerate_token">
+                            <input type="hidden" name="room_id" value="<?= (int) $room['id'] ?>">
+                            <button type="submit" class="btn btn-sm btn-outline-warning" title="Cấp lại token ESP32">
+                                <i class="bi bi-key"></i>
+                            </button>
+                        </form>
+                    <?php endif; ?>
+                    <form method="post" action="index.php?page=rooms" class="d-inline" onsubmit="return confirm('Xóa phòng <?= e($room['room_code']) ?> và toàn bộ dữ liệu đo liên quan?');">
+                        <input type="hidden" name="_csrf_token" value="<?= e($csrfToken) ?>">
+                        <input type="hidden" name="action" value="delete">
                         <input type="hidden" name="room_id" value="<?= (int) $room['id'] ?>">
-                        <button type="submit" class="btn btn-sm btn-outline-warning" title="Cấp lại token ESP32">
-                            <i class="bi bi-key"></i>
+                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Xóa phòng">
+                            <i class="bi bi-trash"></i>
                         </button>
                     </form>
                 <?php endif; ?>
-                <form method="post" action="index.php?page=rooms" class="d-inline" onsubmit="return confirm('Xóa phòng <?= e($room['room_code']) ?> và toàn bộ dữ liệu đo liên quan?');">
-                    <input type="hidden" name="action" value="delete">
-                    <input type="hidden" name="room_id" value="<?= (int) $room['id'] ?>">
-                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Xóa phòng">
-                        <i class="bi bi-trash"></i>
-                    </button>
-                </form>
             </div>
         </article>
     </div>
 <?php endforeach; ?>
 </div>
 
+<?php if ($canManageRooms): ?>
 <!-- Modal Thêm / Sửa Phòng -->
 <div class="modal fade" id="roomFormModal" tabindex="-1" aria-labelledby="roomFormModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg">
@@ -169,6 +176,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
             </div>
             <div class="modal-body">
+                <input type="hidden" name="_csrf_token" value="<?= e($csrfToken) ?>">
                 <input type="hidden" name="action" id="roomFormAction" value="create">
                 <input type="hidden" name="room_id" id="roomFormId" value="">
                 <div class="row g-3">
@@ -227,6 +235,7 @@
         </form>
     </div>
 </div>
+<?php endif; ?>
 
 <!-- Modal Chi tiết phòng (Biểu đồ 24h) -->
 <div class="modal fade" id="roomDetailModal" tabindex="-1" aria-labelledby="roomDetailModalLabel" aria-hidden="true">
@@ -286,42 +295,44 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Modal Thêm / Sửa phòng
     const formModalEl = document.getElementById('roomFormModal');
-    const formModal = new bootstrap.Modal(formModalEl);
+    if (formModalEl) {
+        const formModal = new bootstrap.Modal(formModalEl);
 
-    document.getElementById('openCreateRoomBtn')?.addEventListener('click', () => {
-        document.getElementById('roomFormModalLabel').textContent = 'Thêm phòng mới';
-        document.getElementById('roomFormAction').value = 'create';
-        document.getElementById('roomFormId').value = '';
-        document.getElementById('formRoomCode').value = '';
-        document.getElementById('formRoomName').value = '';
-        document.getElementById('formFloorId').value = '';
-        document.getElementById('formRoomType').value = 'phong_hoc';
-        document.getElementById('formBaselinePower').value = '800';
-        document.getElementById('formMaxPower').value = '3000';
-        document.getElementById('formCapacity').value = '';
-        document.getElementById('formDeviceUid').value = '';
-        document.getElementById('formDeviceName').value = '';
-        formModal.show();
-    });
-
-    document.querySelectorAll('.edit-room-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-            const data = JSON.parse(btn.dataset.room);
-            document.getElementById('roomFormModalLabel').textContent = 'Sửa phòng ' + data.room_code;
-            document.getElementById('roomFormAction').value = 'update';
-            document.getElementById('roomFormId').value = data.id;
-            document.getElementById('formRoomCode').value = data.room_code;
-            document.getElementById('formRoomName').value = data.room_name;
-            document.getElementById('formFloorId').value = data.floor_id;
-            document.getElementById('formRoomType').value = data.room_type;
-            document.getElementById('formBaselinePower').value = data.baseline_power;
-            document.getElementById('formMaxPower').value = data.max_power;
-            document.getElementById('formCapacity').value = data.capacity;
-            document.getElementById('formDeviceUid').value = data.device_uid;
+        document.getElementById('openCreateRoomBtn')?.addEventListener('click', () => {
+            document.getElementById('roomFormModalLabel').textContent = 'Thêm phòng mới';
+            document.getElementById('roomFormAction').value = 'create';
+            document.getElementById('roomFormId').value = '';
+            document.getElementById('formRoomCode').value = '';
+            document.getElementById('formRoomName').value = '';
+            document.getElementById('formFloorId').value = '';
+            document.getElementById('formRoomType').value = 'phong_hoc';
+            document.getElementById('formBaselinePower').value = '800';
+            document.getElementById('formMaxPower').value = '3000';
+            document.getElementById('formCapacity').value = '';
+            document.getElementById('formDeviceUid').value = '';
             document.getElementById('formDeviceName').value = '';
             formModal.show();
         });
-    });
+
+        document.querySelectorAll('.edit-room-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const data = JSON.parse(btn.dataset.room);
+                document.getElementById('roomFormModalLabel').textContent = 'Sửa phòng ' + data.room_code;
+                document.getElementById('roomFormAction').value = 'update';
+                document.getElementById('roomFormId').value = data.id;
+                document.getElementById('formRoomCode').value = data.room_code;
+                document.getElementById('formRoomName').value = data.room_name;
+                document.getElementById('formFloorId').value = data.floor_id;
+                document.getElementById('formRoomType').value = data.room_type;
+                document.getElementById('formBaselinePower').value = data.baseline_power;
+                document.getElementById('formMaxPower').value = data.max_power;
+                document.getElementById('formCapacity').value = data.capacity;
+                document.getElementById('formDeviceUid').value = data.device_uid;
+                document.getElementById('formDeviceName').value = '';
+                formModal.show();
+            });
+        });
+    }
 
     // Modal Chi tiết phòng (Biểu đồ 24h)
     const detailModalEl = document.getElementById('roomDetailModal');

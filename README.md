@@ -42,23 +42,54 @@ Dashboard hiện cung cấp HTTP ingestion để dễ thử nghiệm. Khi dùng 
 1. Mở **XAMPP Control Panel**, khởi động **Apache** và **MySQL**.
 2. Truy cập `http://localhost/phpmyadmin`, tạo cơ sở dữ liệu (mặc định `quan_ly_dien_nang`, collation `utf8mb4_unicode_ci`), chọn tab **Import** và nạp tệp `database/database.sql`.
 3. Nếu MySQL không dùng tài khoản mặc định của XAMPP (`root` / mật khẩu rỗng), cấu hình lại trong `backend/config/database.php` hoặc đặt các biến môi trường `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASS`, `DB_NAME`.
-4. Mở Terminal tại thư mục gốc dự án để tạo dữ liệu mô phỏng và tổng hợp báo cáo *(nếu máy chưa cấu hình biến môi trường `PATH` cho PHP, hãy thay `php` bằng đường dẫn đầy đủ như `D:\xampp\php\php.exe` hoặc `C:\xampp\php\php.exe`)*:
+4. Tạo tài khoản quản trị đầu tiên từ PowerShell tại thư mục gốc dự án. Mật khẩu được nhập dạng bảo mật, không nằm trong lịch sử lệnh:
 
 ~~~powershell
-# Sinh dữ liệu đo giả lập 14 ngày
-php backend/scripts/generate_data.php --days=14
+$securePassword = Read-Host 'Mật khẩu admin (ít nhất 12 ký tự)' -AsSecureString
+$passwordPointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($securePassword)
+$phpPath = (Get-Command php.exe -ErrorAction SilentlyContinue).Source
+if (-not $phpPath) { $phpPath = 'D:\xampp\php\php.exe' }
+try {
+    [Runtime.InteropServices.Marshal]::PtrToStringBSTR($passwordPointer) |
+        & $phpPath backend/scripts/create_user.php --username=admin --role=admin
+} finally {
+    [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($passwordPointer)
+}
+~~~
+
+5. Đồng bộ dữ liệu lịch sử từ API simulator và tổng hợp số liệu *(cần kết nối Internet; nếu máy chưa cấu hình biến môi trường `PATH` cho PHP, hãy thay `php` bằng đường dẫn đầy đủ như `D:\xampp\php\php.exe` hoặc `C:\xampp\php\php.exe`)*:
+
+~~~powershell
+# Đồng bộ dữ liệu lịch sử từ simulator trong 14 ngày gần nhất
+php backend/scripts/sync_simulator.php --mode=history --days=14
 
 # Tổng hợp số liệu giờ, ngày, tháng
 php backend/scripts/aggregate.php --days=90
 ~~~
 
-5. Truy cập hệ thống trên trình duyệt:
+`backend/scripts/generate_data.php` chỉ là lựa chọn tạo dữ liệu tổng hợp cục bộ khi cần demo ngoại tuyến hoặc kiểm thử; không chạy cùng với đồng bộ simulator trừ khi chủ động muốn trộn hai nguồn dữ liệu.
+
+6. Truy cập hệ thống trên trình duyệt và đăng nhập bằng tài khoản vừa tạo:
 
 ~~~text
 http://localhost/quan-ly-dien-nang/
 ~~~
 
 *(Lưu ý: Lược đồ CSDL các phiên bản thử nghiệm cũ không tương thích đầy đủ với bản này. Nếu đã import bản cũ, hãy xóa và tạo lại database từ `database/database.sql`.)*
+
+---
+
+## Đăng nhập và phân quyền
+
+Tạo thêm tài khoản bằng `backend/scripts/create_user.php --username=<tên> --role=<vai trò>`; truyền mật khẩu qua stdin, không đặt mật khẩu trong tham số dòng lệnh. Vai trò:
+
+| Vai trò | Quyền |
+|---|---|
+| `admin` | Toàn quyền, gồm quản lý phòng/thiết bị và cấu hình |
+| `operator` | Xem dữ liệu, đồng bộ simulator và xác nhận cảnh báo |
+| `viewer` | Chỉ xem Dashboard, phòng, cảnh báo, báo cáo và giao diện |
+
+Tài khoản đầu tiên bắt buộc là `admin`; mật khẩu tối thiểu 12 ký tự. Không có tài khoản hoặc mật khẩu mặc định. API telemetry `ingest.php` vẫn xác thực riêng bằng token thiết bị.
 
 ---
 
@@ -207,9 +238,17 @@ Get-ChildItem -Recurse -Filter *.php | ForEach-Object { php -l $_.FullName }
 # Kiểm thử bộ ánh xạ và xác thực dữ liệu simulator
 php tests/simulator_sync.test.php
 
+# Đánh giá detector trên dữ liệu mô phỏng có nhãn (script tự rollback dữ liệu thử)
+php tests/evaluate_anomaly_accuracy.php
+
+# Kiểm thử đăng nhập và phân quyền (dùng transaction rồi rollback)
+php tests/auth.test.php
+
 # Chạy kiểm thử tự động mô-đun giao diện
 node --test tests/theme.test.cjs
 ~~~
+
+Chỉ số từ `evaluate_anomaly_accuracy.php` phản ánh bộ dữ liệu mô phỏng có nhãn, không thay thế đánh giá trên telemetry thực tế.
 
 ---
 

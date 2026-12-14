@@ -83,6 +83,11 @@ class SettingsController extends BaseController
         $flashErrors = [];
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            if (!AuthService::isValidCsrf($_POST['_csrf_token'] ?? null)) {
+                http_response_code(403);
+                exit('Token bảo mật không hợp lệ.');
+            }
+
             $toSave = [];
 
             foreach (self::DEFINITIONS as $key => $meta) {
@@ -137,6 +142,7 @@ class SettingsController extends BaseController
             'fields' => $fields,
             'flashSuccess' => $flashSuccess,
             'flashErrors' => $flashErrors,
+            'csrfToken' => $context['csrfToken'],
         ]);
     }
 }

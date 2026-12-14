@@ -30,6 +30,7 @@
         </div>
     </div>
     <form method="post" action="index.php?page=settings" class="p-4">
+        <input type="hidden" name="_csrf_token" value="<?= e($csrfToken) ?>">
         <div class="row g-4">
             <?php foreach ($fields as $key => $field): ?>
                 <div class="col-md-6">

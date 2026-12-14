@@ -9,6 +9,8 @@ class ApiController extends BaseController
 {
     public function liveMetrics(): void
     {
+        AuthService::requireApiRole(['admin', 'operator', 'viewer']);
+
         try {
             $roomModel = new RoomModel();
             $powerModel = new PowerReadingModel();
@@ -55,22 +57,14 @@ class ApiController extends BaseController
 
     public function syncSimulator(): void
     {
+        AuthService::requireApiRole(['admin', 'operator']);
+
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             header('Allow: POST');
             $this->json(['success' => false, 'message' => 'Chỉ hỗ trợ phương thức POST.'], 405);
         }
 
-        if (session_status() === PHP_SESSION_DISABLED) {
-            $this->json(['success' => false, 'message' => 'Session hiện không được bật.'], 500);
-        }
-        if (session_status() === PHP_SESSION_NONE && !session_start()) {
-            $this->json(['success' => false, 'message' => 'Không thể xác thực yêu cầu.'], 500);
-        }
-        $sessionToken = (string) ($_SESSION['csrf_token'] ?? '');
-        $requestToken = (string) ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
-        session_write_close();
-
-        if ($sessionToken === '' || $requestToken === '' || !hash_equals($sessionToken, $requestToken)) {
+        if (!AuthService::isValidCsrf($_SERVER['HTTP_X_CSRF_TOKEN'] ?? null)) {
             $this->json(['success' => false, 'message' => 'Token bảo mật không hợp lệ.'], 403);
         }
 
@@ -110,6 +104,8 @@ class ApiController extends BaseController
 
     public function getPowerData(): void
     {
+        AuthService::requireApiRole(['admin', 'operator', 'viewer']);
+
         try {
             $roomId = requestInt('room_id');
             $interval = (string) ($_GET['interval'] ?? '5m');
@@ -152,6 +148,15 @@ class ApiController extends BaseController
 
     public function anomalies(): void
     {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            AuthService::requireApiRole(['admin', 'operator']);
+            if (!AuthService::isValidCsrf($_SERVER['HTTP_X_CSRF_TOKEN'] ?? null)) {
+                $this->json(['success' => false, 'message' => 'Token bảo mật không hợp lệ.'], 403);
+            }
+        } else {
+            AuthService::requireApiRole(['admin', 'operator', 'viewer']);
+        }
+
         try {
             $anomalyModel = new AnomalyModel();
 

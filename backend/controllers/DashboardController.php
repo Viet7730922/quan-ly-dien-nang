@@ -9,18 +9,6 @@ class DashboardController extends BaseController
 {
     public function index(array $context): void
     {
-        if (session_status() === PHP_SESSION_DISABLED) {
-            throw new RuntimeException('Session hiện không được bật.');
-        }
-        if (session_status() === PHP_SESSION_NONE && !session_start()) {
-            throw new RuntimeException('Không thể khởi tạo session cho Dashboard.');
-        }
-        if (empty($_SESSION['csrf_token'])) {
-            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-        }
-        $csrfToken = (string) $_SESSION['csrf_token'];
-        session_write_close();
-
         $todayStart = (new DateTimeImmutable('today', new DateTimeZone('Asia/Bangkok')))
             ->setTimezone(new DateTimeZone('UTC'))
             ->format('Y-m-d H:i:s');
@@ -51,7 +39,8 @@ class DashboardController extends BaseController
             'todayEnergy' => $powerModel->getTodayEnergyKwh($todayStart),
             'openAnomalies' => $anomalyModel->countOpen(),
             'recentAnomalies' => $anomalyModel->getRecentOpen(6),
-            'csrfToken' => $csrfToken,
+            'csrfToken' => $context['csrfToken'],
+            'canOperate' => AuthService::userHasRole($context['currentUser'], ['admin', 'operator']),
         ]);
     }
 }

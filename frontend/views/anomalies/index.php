@@ -54,15 +54,17 @@
             </div>
             <div class="col-auto"><button class="btn btn-sm btn-info">Lọc dữ liệu</button></div>
         </form>
-        <button type="button" class="btn btn-sm btn-outline-success d-none" id="resolveBulkBtn">
-            <i class="bi bi-check2-all me-1"></i>Xác nhận đã chọn (<span id="selectedCount">0</span>)
-        </button>
+        <?php if ($canResolve): ?>
+            <button type="button" class="btn btn-sm btn-outline-success d-none" id="resolveBulkBtn">
+                <i class="bi bi-check2-all me-1"></i>Xác nhận đã chọn (<span id="selectedCount">0</span>)
+            </button>
+        <?php endif; ?>
     </div>
     <div class="table-responsive">
         <table class="table app-table align-middle mb-0">
             <thead>
                 <tr>
-                    <th style="width: 36px;"><input type="checkbox" class="form-check-input" id="selectAllAnomalies" title="Chọn tất cả"></th>
+                    <th style="width: 36px;"><?php if ($canResolve): ?><input type="checkbox" class="form-check-input" id="selectAllAnomalies" title="Chọn tất cả"><?php endif; ?></th>
                     <th>Thời gian</th>
                     <th>Phòng</th>
                     <th>Loại</th>
@@ -79,7 +81,7 @@
             <?php foreach ($anomalies as $anomaly): ?>
                 <tr id="anomaly-<?= (int) $anomaly['id'] ?>">
                     <td>
-                        <?php if (!$anomaly['is_resolved']): ?>
+                        <?php if ($canResolve && !$anomaly['is_resolved']): ?>
                             <input type="checkbox" class="form-check-input anomaly-checkbox" value="<?= (int) $anomaly['id'] ?>">
                         <?php endif; ?>
                     </td>
@@ -90,7 +92,7 @@
                     <td><span class="severity-pill <?= e($anomaly['severity']) ?>"><?= e($anomaly['severity']) ?></span></td>
                     <td><?= $anomaly['is_resolved'] ? '<span class="text-success">Đã xử lý</span>' : '<span class="text-warning">Đang mở</span>' ?></td>
                     <td>
-                        <?php if (!$anomaly['is_resolved']): ?>
+                        <?php if ($canResolve && !$anomaly['is_resolved']): ?>
                             <button class="btn btn-sm btn-outline-success resolve-anomaly" data-id="<?= (int) $anomaly['id'] ?>">Xác nhận</button>
                         <?php endif; ?>
                     </td>
@@ -102,6 +104,7 @@
 </section>
 
 <script>
+const csrfToken = <?= json_encode($csrfToken, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
 const selectAllEl = document.getElementById('selectAllAnomalies');
 const bulkBtn = document.getElementById('resolveBulkBtn');
 const selectedCountEl = document.getElementById('selectedCount');
@@ -129,7 +132,7 @@ bulkBtn?.addEventListener('click', async () => {
     bulkBtn.disabled = true;
     const response = await fetch('backend/api/get_anomalies.php', {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
+        headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken},
         body: JSON.stringify({action: 'resolve_bulk', ids})
     });
     if (response.ok) {
@@ -144,7 +147,7 @@ document.querySelectorAll('.resolve-anomaly').forEach((button) => {
         button.disabled = true;
         const response = await fetch('backend/api/get_anomalies.php', {
             method: 'POST',
-            headers: {'Content-Type': 'application/json'},
+            headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken},
             body: JSON.stringify({action: 'resolve', id: Number(button.dataset.id)})
         });
         if (response.ok) {

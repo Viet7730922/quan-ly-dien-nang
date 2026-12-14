@@ -7,6 +7,17 @@ declare(strict_types=1);
  * Ánh xạ tham số ?page=... sang Controller và Action tương ứng.
  */
 return [
+    'login' => [
+        'controller' => 'AuthController',
+        'action' => 'login',
+        'title' => 'Đăng nhập',
+        'public' => true,
+    ],
+    'logout' => [
+        'controller' => 'AuthController',
+        'action' => 'logout',
+        'title' => 'Đăng xuất',
+    ],
     'dashboard' => [
         'controller' => 'DashboardController',
         'action' => 'index',
@@ -36,5 +47,6 @@ return [
         'controller' => 'SettingsController',
         'action' => 'index',
         'title' => 'Cấu hình hệ thống',
+        'roles' => ['admin'],
     ],
 ];

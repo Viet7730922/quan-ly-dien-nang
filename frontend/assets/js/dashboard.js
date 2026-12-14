@@ -284,7 +284,7 @@ const scenarioSelect = document.getElementById('simulatorScenario');
 const scenarioButton = document.getElementById('applySimulatorScenarioBtn');
 const scenarioStatus = document.getElementById('simulatorScenarioStatus');
 
-scenarioButton.addEventListener('click', async () => {
+scenarioButton?.addEventListener('click', async () => {
     scenarioButton.disabled = true;
     scenarioSelect.disabled = true;
     scenarioButton.innerHTML = '<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Đang đồng bộ...';

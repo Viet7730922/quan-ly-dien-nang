@@ -10,6 +10,7 @@
     </div>
 </div>
 
+<?php if ($canOperate): ?>
 <section class="panel mb-4 p-3 p-lg-4" aria-labelledby="simulatorScenarioHeading">
     <div class="d-flex flex-column flex-lg-row align-items-lg-end justify-content-between gap-3">
         <div class="scenario-copy">
@@ -33,6 +34,7 @@
     </div>
     <p class="small mt-2 mb-0" id="simulatorScenarioStatus" role="status" aria-live="polite"></p>
 </section>
+<?php endif; ?>
 
 <div class="row g-3 mb-4">
     <div class="col-sm-6 col-xl-3">
