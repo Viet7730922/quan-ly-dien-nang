@@ -1,8 +1,10 @@
-# Campus Energy Twin
+# Campus Energy Twin — Hệ thống Quản lý Điện năng Phòng học và Ký túc xá
 
-MVP cho đồ án **Smart Energy Monitoring Dashboard for Campus Dormitories and Classrooms**. Hệ thống nhận telemetry điện từ ESP32, lưu dữ liệu thô, phát hiện bất thường, tổng hợp theo giờ/ngày/tháng và hiển thị trạng thái phòng trên mô hình Three.js.
+Đồ án cơ sở ngành: **Smart Energy Monitoring Dashboard for Campus Dormitories and Classrooms**. Hệ thống tiếp nhận dữ liệu telemetry điện từ vi điều khiển ESP32, lưu trữ chuỗi thời gian thô, phát hiện bất thường tự động (`hybrid-v1`), tổng hợp sản lượng theo giờ/ngày/tháng và trực quan hóa trạng thái phòng trên mô hình không gian **Three.js**.
 
-## Kiến trúc
+---
+
+## Kiến trúc hệ thống
 
 ~~~text
 SCT-013 / PZEM / ATM90E32
@@ -19,53 +21,66 @@ SCT-013 / PZEM / ATM90E32
  PHP API + Three.js + Chart.js
 ~~~
 
-Dashboard hiện cung cấp HTTP ingestion để dễ thử nghiệm. Khi dùng MQTT, một worker Python/Node.js chỉ cần subscribe topic rồi chuyển payload giống nguyên trạng đến endpoint ingestion hoặc ghi qua một service riêng.
+Dashboard hiện cung cấp HTTP ingestion để dễ thử nghiệm. Khi dùng MQTT, một worker Python/Node.js chỉ cần subscribe topic rồi chuyển payload nguyên trạng đến endpoint ingestion hoặc ghi qua service riêng.
 
-## Yêu cầu
+---
 
-- PHP 8.1+ với pdo_mysql
-- MySQL 8+ hoặc MariaDB 10.4+
-- Apache/XAMPP
-- Trình duyệt hiện đại có WebGL
+## Yêu cầu môi trường
 
-Bootstrap, Chart.js và Three.js được tải từ jsDelivr nên máy xem dashboard cần truy cập Internet. Có thể tải các thư viện này vào frontend/assets/vendor nếu cần chạy hoàn toàn ngoại tuyến.
+- **PHP 8.1+** (bật extension `pdo_mysql`)
+- **MySQL 8+** hoặc **MariaDB 10.4+**
+- **Apache / XAMPP**
+- **Node.js 18+** *(tùy chọn, dùng để chạy unit test giao diện)*
+- Trình duyệt hiện đại hỗ trợ **WebGL**
+
+> **Lưu ý:** Bootstrap 5, Chart.js và Three.js được tải qua CDN (jsDelivr) nên máy xem dashboard cần kết nối Internet. Có thể tải các thư viện này về `frontend/assets/vendor/` nếu cần triển khai hoàn toàn ngoại tuyến.
+
+---
 
 ## Cài đặt nhanh trên XAMPP
 
-1. Khởi động Apache và MySQL.
-2. Mở phpMyAdmin, chọn mục **Import**, sau đó import database/database.sql.
-3. Nếu MySQL không dùng tài khoản mặc định của XAMPP, đặt các biến môi trường DB_HOST, DB_PORT, DB_USER, DB_PASS, DB_NAME.
-4. Tạo dữ liệu mô phỏng:
+1. Mở **XAMPP Control Panel**, khởi động **Apache** và **MySQL**.
+2. Truy cập `http://localhost/phpmyadmin`, tạo cơ sở dữ liệu (mặc định `quan_ly_dien_nang`, collation `utf8mb4_unicode_ci`), chọn tab **Import** và nạp tệp `database/database.sql`.
+3. Nếu MySQL không dùng tài khoản mặc định của XAMPP (`root` / mật khẩu rỗng), cấu hình lại trong `backend/config/database.php` hoặc đặt các biến môi trường `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASS`, `DB_NAME`.
+4. Mở Terminal tại thư mục gốc dự án để tạo dữ liệu mô phỏng và tổng hợp báo cáo *(nếu máy chưa cấu hình biến môi trường `PATH` cho PHP, hãy thay `php` bằng đường dẫn đầy đủ như `D:\xampp\php\php.exe` hoặc `C:\xampp\php\php.exe`)*:
 
 ~~~powershell
+# Sinh dữ liệu đo giả lập 14 ngày
 php backend/scripts/generate_data.php --days=14
+
+# Tổng hợp số liệu giờ, ngày, tháng
+php backend/scripts/aggregate.php --days=90
 ~~~
 
-5. Truy cập:
+5. Truy cập hệ thống trên trình duyệt:
 
 ~~~text
 http://localhost/quan-ly-dien-nang/
 ~~~
 
-Lược đồ cũ của dự án không tương thích đầy đủ với bản MVP này. Nếu đã import phiên bản cũ nhưng chưa có dữ liệu cần giữ, hãy tạo lại database bằng database/database.sql.
+*(Lưu ý: Lược đồ CSDL các phiên bản thử nghiệm cũ không tương thích đầy đủ với bản này. Nếu đã import bản cũ, hãy xóa và tạo lại database từ `database/database.sql`.)*
+
+---
 
 ## Tùy chỉnh giao diện
 
-Mở mục **Giao diện** trên thanh điều hướng hoặc truy cập `index.php?page=theme`. Chọn bộ màu Slate & Emerald, Graphite & Cyan hoặc Industrial Light; có thể chỉnh riêng 9 màu bằng bảng chọn màu hoặc mã HEX.
+Mở mục **Giao diện** trên thanh điều hướng hoặc truy cập `index.php?page=theme`. Hệ thống hỗ trợ chọn nhanh 3 bộ màu (**Slate & Emerald**, **Graphite & Cyan**, **Industrial Light**) hoặc tùy chỉnh riêng **9 biến màu** bằng bảng chọn màu / mã HEX.
 
-Thay đổi được áp dụng ngay cho toàn bộ giao diện, biểu đồ và mô hình 3D. Lựa chọn được lưu trong localStorage của trình duyệt, giữ khi tải lại trang và đồng bộ giữa các tab cùng website. Nút **Khôi phục mặc định** đưa giao diện về Slate & Emerald. Phần xem trước dùng dữ liệu minh họa.
+Thay đổi được áp dụng tức thì cho toàn bộ giao diện, biểu đồ Chart.js và mô hình 3D; lưu trong `localStorage` của trình duyệt và đồng bộ giữa các tab. Nút **Khôi phục mặc định** đưa giao diện về *Slate & Emerald*.
 
-## Telemetry ESP32
+---
 
-Endpoint:
+## Giao tiếp Telemetry ESP32
 
-~~~text
+- **Endpoint:**
+
+~~~http
 POST /quan-ly-dien-nang/backend/api/ingest.php
 Content-Type: application/json
 X-Device-Token: demo-P101-token
 ~~~
 
-Payload mẫu:
+- **Payload mẫu:**
 
 ~~~json
 {
@@ -83,66 +98,85 @@ Payload mẫu:
 }
 ~~~
 
-Token demo có dạng demo-{ROOM_CODE}-token, ví dụ demo-P201-token. Đây chỉ là token phục vụ trình diễn; khi triển khai thực tế cần tạo token ngẫu nhiên riêng cho từng thiết bị và chỉ lưu SHA-256 trong bảng devices.
+> Token demo có dạng `demo-{ROOM_CODE}-token` (ví dụ `demo-P201-token`) chỉ dùng để trình diễn. Khi triển khai thực tế, hệ thống sinh token ngẫu nhiên riêng cho từng thiết bị và chỉ lưu mã băm **SHA-256** trong bảng `devices`.
 
-Topic MQTT đề xuất:
+- **Topic MQTT đề xuất:**
 
 ~~~text
 campus/{building}/{room}/telemetry
 ~~~
 
-## API
+---
 
-| Endpoint | Chức năng |
+## Danh sách API
+
+| Phương thức & Endpoint | Chức năng |
 |---|---|
-| GET backend/api/live_metrics.php | Trạng thái mới nhất của mọi phòng |
-| GET backend/api/get_power_data.php | Chuỗi thời gian raw, 5 phút, giờ, ngày hoặc tháng |
-| GET backend/api/get_anomalies.php | Danh sách bất thường |
-| POST backend/api/get_anomalies.php | Xác nhận một cảnh báo |
-| POST backend/api/ingest.php | Nhận telemetry đã xác thực từ thiết bị |
+| `GET backend/api/live_metrics.php` | Trạng thái tiêu thụ điện mới nhất của mọi phòng |
+| `GET backend/api/get_power_data.php` | Chuỗi thời gian `raw`, `5m`, `hourly`, `daily` hoặc `monthly` |
+| `GET backend/api/get_anomalies.php` | Lấy danh sách cảnh báo bất thường |
+| `POST backend/api/get_anomalies.php` | Xác nhận (`acknowledge`) một cảnh báo |
+| `POST backend/api/ingest.php` | Tiếp nhận bản tin telemetry đã xác thực từ thiết bị |
 
-Ví dụ truy vấn:
+Ví dụ truy vấn chuỗi thời gian:
 
 ~~~text
 backend/api/get_power_data.php?room_id=1&interval=hourly&from=2026-11-01&to=2026-11-11
 ~~~
 
-## Phát hiện bất thường
+---
 
-Pipeline hybrid-v1 kết hợp:
+## Phát hiện bất thường (`hybrid-v1`)
 
-- Vượt rooms.max_power
-- Tăng tải đột ngột so với mẫu trước
-- Rolling Z-score trên cửa sổ gần nhất
-- Tải cao ban đêm đối với phòng học/phòng máy
-- Khoảng trống telemetry dài hơn chu kỳ dự kiến
+Pipeline kết hợp 5 quy tắc và mô hình thống kê:
 
-Các ngưỡng nằm trong bảng settings (có thể chỉnh trực tiếp tại `index.php?page=settings`). Endpoint ingestion chạy phát hiện theo thời gian thực; script batch dùng để quét lại dữ liệu lịch sử:
+1. Vượt công suất thiết kế của phòng (`rooms.max_power`).
+2. Tăng tải đột ngột so với mẫu đo liền trước (`sudden_spike`).
+3. **Rolling Z-score** trên cửa sổ mẫu gần nhất.
+4. Tiêu thụ cao bất thường vào ban đêm đối với phòng học/phòng thực hành (`night_high`).
+5. Khoảng trống dữ liệu telemetry dài hơn chu kỳ dự kiến (`missing_data`).
+
+Các ngưỡng cảnh báo được lưu trong bảng `settings` (có thể chỉnh trực tiếp tại `index.php?page=settings`). Endpoint ingestion thực hiện phát hiện theo thời gian thực; script CLI dùng để quét lại dữ liệu lịch sử:
 
 ~~~powershell
 php backend/scripts/detect_anomalies.php --days=7
 ~~~
 
-## Tổng hợp dữ liệu
+---
 
-Các bảng room_statistics_hourly, room_statistics_daily và room_statistics_monthly giúp báo cáo không phải quét toàn bộ telemetry. Chạy thủ công:
+## Tổng hợp dữ liệu (Aggregation)
+
+Các bảng `room_statistics_hourly`, `room_statistics_daily` và `room_statistics_monthly` lưu số liệu tổng hợp sẵn giúp màn hình báo cáo truy vấn nhanh mà không phải quét toàn bộ bảng dữ liệu thô:
 
 ~~~powershell
 php backend/scripts/aggregate.php --days=90
 ~~~
 
-Trong môi trường thật nên đặt lịch:
+Khi vận hành thực tế, nên thiết lập tác vụ định kỳ (Cron / Task Scheduler):
+- **Mỗi 5 phút:** Kiểm tra thiết bị mất kết nối/thiếu dữ liệu.
+- **Mỗi giờ:** Làm mới thống kê `hourly` và chạy kiểm tra bất thường.
+- **Mỗi ngày:** Làm mới thống kê `daily`.
+- **Ngày đầu tháng:** Làm mới thống kê `monthly`.
 
-- Mỗi 5 phút: kiểm tra thiết bị mất dữ liệu.
-- Mỗi giờ: làm mới hourly và chạy detection.
-- Mỗi ngày: làm mới daily.
-- Ngày đầu tháng: làm mới monthly.
+*(Các thao tác tổng hợp đều dùng cơ chế `UPSERT` nên có thể chạy lại nhiều lần an toàn.)*
 
-Các thao tác tổng hợp sử dụng upsert nên có thể chạy lại an toàn.
+---
 
-## Cấu trúc chính
+## Kiểm thử hệ thống
 
-Hệ thống được tổ chức theo 3 thư mục lớn (`backend/`, `frontend/`, `database/`) kết hợp mô hình MVC và kiến trúc 3 lớp:
+~~~powershell
+# Kiểm tra cú pháp toàn bộ tệp PHP
+Get-ChildItem -Recurse -Filter *.php | ForEach-Object { php -l $_.FullName }
+
+# Chạy kiểm thử tự động mô-đun giao diện
+node --test tests/theme.test.cjs
+~~~
+
+---
+
+## Cấu trúc thư mục
+
+Hệ thống được tổ chức theo 3 phân vùng chính (`backend/`, `frontend/`, `database/`) kết hợp mô hình MVC và kiến trúc 3 lớp:
 
 ~~~text
 index.php                    Front Controller (điểm vào duy nhất cho giao diện web)
@@ -165,6 +199,16 @@ tests/
   theme.test.cjs             Kiểm thử tự động giao diện (node --test)
 ~~~
 
+---
+
 ## Lưu ý phần cứng
 
-Clamp SCT-013 chỉ đo dòng điện. Để đo công suất tác dụng và kWh chính xác, nên dùng module đo cách ly như PZEM-004T, ATM90E32 hoặc ADE7953. Không nối điện lưới trực tiếp vào ADC của ESP32.
+Cảm biến dòng kẹp **SCT-013** chỉ đo cường độ dòng điện. Để đo chính xác công suất tác dụng ($W$), hệ số công suất ($\cos\varphi$) và điện năng tiêu thụ ($\text{kWh}$), nên sử dụng các module đo lường cách ly chuyên dụng như **PZEM-004T**, **ATM90E32** hoặc **ADE7953**. Tuyệt đối không nối điện lưới $220\text{V}$ trực tiếp vào chân ADC của ESP32.
+
+---
+
+## Thông tin thực hiện
+
+- **Sinh viên:** Võ Quốc Việt — MSSV: `65134318` (Lớp `65.CNTT-1`, Ngành Công nghệ phần mềm)
+- **Đơn vị:** Khoa Công nghệ Thông tin — Trường Đại học Nha Trang
+- **Học phần:** Đồ án cơ sở ngành
