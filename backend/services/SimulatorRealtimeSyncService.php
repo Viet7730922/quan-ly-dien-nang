@@ -92,12 +92,18 @@ final class SimulatorRealtimeSyncService
                     'pf' => $powerFactor,
                     'kwh' => round($cumulativeKwh, 6),
                 ]);
+                $readingId = null;
+                if ($insert->rowCount() > 0) {
+                    $readingId = (int) $this->pdo->lastInsertId();
+                    if ($readingId <= 0) {
+                        throw new RuntimeException('Không thể xác định ID của số đo vừa lưu.');
+                    }
+                }
 
                 $this->pdo->prepare("UPDATE devices SET status = 'online', last_seen_at = ? WHERE id = ?")
                     ->execute([$recordedAt, $room['device_id']]);
 
-                if ($insert->rowCount() > 0) {
-                    $readingId = (int) $this->pdo->lastInsertId();
+                if ($readingId !== null) {
                     $detector->detectRealtime($room, [
                         'id' => $readingId,
                         'recorded_at' => $recordedAt,
