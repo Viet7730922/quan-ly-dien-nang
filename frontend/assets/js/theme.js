@@ -13,19 +13,21 @@
         warning: 'warning',
         critical: 'critical'
     };
-    const defaults = Object.freeze(Object.fromEntries(
+    const slateColors = Object.freeze(Object.fromEntries(
         Object.entries(tokens).map(([name, token]) => [name, styles.getPropertyValue(`--app-${token}`).trim()])
     ));
+    const lightColors = Object.freeze({
+        background: '#F3F4F6', panel: '#FFFFFF', border: '#D1D5DB', text: '#111827',
+        muted: '#4B5563', energy: '#047857', telemetry: '#0E7490', warning: '#B45309', critical: '#B91C1C'
+    });
+    const defaults = lightColors;
     const presets = Object.freeze({
-        slate: Object.freeze({name: 'Slate & Emerald', colors: defaults}),
+        slate: Object.freeze({name: 'Slate & Emerald', colors: slateColors}),
         graphite: Object.freeze({name: 'Graphite & Cyan', colors: Object.freeze({
             background: '#09090B', panel: '#18181B', border: '#3F3F46', text: '#FAFAFA',
             muted: '#A1A1AA', energy: '#22C55E', telemetry: '#22D3EE', warning: '#FBBF24', critical: '#F87171'
         })}),
-        light: Object.freeze({name: 'Industrial Light', colors: Object.freeze({
-            background: '#F3F4F6', panel: '#FFFFFF', border: '#D1D5DB', text: '#111827',
-            muted: '#4B5563', energy: '#047857', telemetry: '#0E7490', warning: '#B45309', critical: '#B91C1C'
-        })})
+        light: Object.freeze({name: 'Industrial Light', colors: lightColors})
     });
     let currentColors = {...defaults};
     let storageAvailable = true;
