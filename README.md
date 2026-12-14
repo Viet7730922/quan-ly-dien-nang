@@ -170,6 +170,9 @@ Khi vận hành thực tế, nên thiết lập tác vụ định kỳ (Cron / T
 # Kiểm tra cú pháp toàn bộ tệp PHP
 Get-ChildItem -Recurse -Filter *.php | ForEach-Object { php -l $_.FullName }
 
+# Kiểm thử bộ ánh xạ và xác thực dữ liệu simulator
+php tests/simulator_sync.test.php
+
 # Chạy kiểm thử tự động mô-đun giao diện
 node --test tests/theme.test.cjs
 ~~~
@@ -198,6 +201,7 @@ frontend/
 database/
   database.sql               Lược đồ CSDL quan hệ cùng dữ liệu cấu hình mẫu
 tests/
+  simulator_sync.test.php   Kiểm thử dữ liệu và chuyển đổi simulator
   theme.test.cjs             Kiểm thử tự động giao diện (node --test)
 ~~~
 

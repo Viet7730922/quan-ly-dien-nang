@@ -36,20 +36,6 @@ $pdo = Database::getInstance()->getConnection();
 $detector = new AnomalyDetectorService($pdo);
 $aggregator = new AggregationService($pdo);
 
-function normalizeSimulatorPayload(array $payload): array
-{
-    $normalized = [];
-    foreach ($payload as $key => $value) {
-        $normalizedKey = is_string($key) ? trim($key) : $key;
-        if (array_key_exists($normalizedKey, $normalized)) {
-            throw new UnexpectedValueException('Phản hồi API có khóa JSON trùng sau khi loại khoảng trắng.');
-        }
-        $normalized[$normalizedKey] = is_array($value) ? normalizeSimulatorPayload($value) : $value;
-    }
-
-    return $normalized;
-}
-
 function callSimulatorApi(string $url): array
 {
     $ch = curl_init($url);
@@ -92,48 +78,7 @@ function callSimulatorApi(string $url): array
         throw new RuntimeException('Phản hồi API giả lập phải là một đối tượng JSON.');
     }
 
-    return normalizeSimulatorPayload($data);
-}
-
-function parseSimulatorDateTime(mixed $value, string $field): DateTimeImmutable
-{
-    if (!is_string($value) || trim($value) === '') {
-        throw new UnexpectedValueException("Thiếu trường thời gian hợp lệ: {$field}.");
-    }
-
-    try {
-        $dateTime = new DateTimeImmutable(trim($value), new DateTimeZone('Asia/Bangkok'));
-    } catch (Throwable $exception) {
-        throw new UnexpectedValueException("Trường thời gian {$field} không hợp lệ.", 0, $exception);
-    }
-
-    $errors = DateTimeImmutable::getLastErrors();
-    if ($errors !== false && ($errors['warning_count'] > 0 || $errors['error_count'] > 0)) {
-        throw new UnexpectedValueException("Trường thời gian {$field} không hợp lệ.");
-    }
-
-    return $dateTime->setTimezone(new DateTimeZone('UTC'));
-}
-
-function validateSimulatorRoom(array $data, string $roomCode): void
-{
-    if (!isset($data['room']) || !is_string($data['room']) || trim($data['room']) !== $roomCode) {
-        throw new UnexpectedValueException("Phản hồi API không khớp mã phòng {$roomCode}.");
-    }
-}
-
-function requireNumericField(array $data, string $field, float $minimum = 0.0, ?float $maximum = null): float
-{
-    if (!array_key_exists($field, $data) || !is_numeric($data[$field])) {
-        throw new UnexpectedValueException("Thiếu trường số hợp lệ: {$field}.");
-    }
-
-    $value = (float) $data[$field];
-    if (!is_finite($value) || $value < $minimum || ($maximum !== null && $value > $maximum)) {
-        throw new UnexpectedValueException("Giá trị trường {$field} nằm ngoài phạm vi cho phép.");
-    }
-
-    return $value;
+    return SimulatorDataMapper::normalizePayload($data);
 }
 
 $sql = 'SELECT
@@ -161,13 +106,11 @@ if (!$rooms) {
 $failedRooms = false;
 
 if ($mode === 'history') {
-    $timezone = new DateTimeZone('Asia/Bangkok');
-    $fromLocal = (new DateTimeImmutable('today', $timezone))->modify('-' . ($days - 1) . ' days');
-    $toLocal = new DateTimeImmutable('today', $timezone);
-    $fromDate = $fromLocal->format('Y-m-d');
-    $toDate = $toLocal->format('Y-m-d');
-    $fromUtc = $fromLocal->setTimezone(new DateTimeZone('UTC'));
-    $toExclusiveUtc = $toLocal->modify('+1 day')->setTimezone(new DateTimeZone('UTC'));
+    $range = SimulatorDataMapper::historyRange($days);
+    $fromDate = $range['from'];
+    $toDate = $range['to'];
+    $fromUtc = $range['from_utc'];
+    $toExclusiveUtc = $range['to_exclusive_utc'];
     $fromUtcString = $fromUtc->format('Y-m-d H:i:s');
     $totalInserted = 0;
 
@@ -179,7 +122,7 @@ if ($mode === 'history') {
             }
             $url = $baseUrl . '/' . rawurlencode($room['room_code']) . '/energy?' . http_build_query($queryParameters);
             $data = callSimulatorApi($url);
-            validateSimulatorRoom($data, $room['room_code']);
+            SimulatorDataMapper::validateRoom($data, $room['room_code']);
 
             if (!isset($data['hourly']) || !is_array($data['hourly'])) {
                 throw new UnexpectedValueException('Phản hồi API thiếu danh sách hourly hợp lệ.');
@@ -188,25 +131,6 @@ if ($mode === 'history') {
                 echo "[SKIP] Không có dữ liệu lịch sử cho {$room['room_code']}.\n";
                 continue;
             }
-
-            $readings = [];
-            foreach ($data['hourly'] as $item) {
-                if (!is_array($item)) {
-                    throw new UnexpectedValueException('Một phần tử hourly không hợp lệ.');
-                }
-                $recordedAt = parseSimulatorDateTime($item['hour_start'] ?? null, 'hour_start');
-                if ($recordedAt < $fromUtc || $recordedAt >= $toExclusiveUtc) {
-                    throw new UnexpectedValueException('hour_start nằm ngoài khoảng ngày được yêu cầu.');
-                }
-                $readings[] = [
-                    'recorded_at' => $recordedAt,
-                    'kwh' => requireNumericField($item, 'kwh'),
-                ];
-            }
-            usort(
-                $readings,
-                static fn (array $left, array $right): int => $left['recorded_at'] <=> $right['recorded_at']
-            );
 
             $pdo->beginTransaction();
             $roomInserted = 0;
@@ -220,6 +144,12 @@ if ($mode === 'history') {
             $lastStatement->execute([$room['device_id'], $fromUtcString]);
             $previousEnergy = $lastStatement->fetchColumn();
             $cumulativeKwh = $previousEnergy === false ? 0.0 : (float) $previousEnergy;
+            $readings = SimulatorDataMapper::mapHistoryReadings(
+                $data['hourly'],
+                $fromUtc,
+                $toExclusiveUtc,
+                $cumulativeKwh
+            );
 
             $insert = $pdo->prepare(
                 "INSERT IGNORE INTO power_readings
@@ -228,22 +158,15 @@ if ($mode === 'history') {
             );
 
             foreach ($readings as $reading) {
-                $recordedAt = $reading['recorded_at']->format('Y-m-d H:i:s');
-                $kwh = $reading['kwh'];
-                $powerW = round($kwh * 1000, 3);
-                $voltageV = $powerW > 0 ? 220.0 : 0.0;
-                $currentA = $voltageV > 0 ? round($powerW / ($voltageV * 0.92), 4) : 0.0;
-                $cumulativeKwh += $kwh;
-
                 $insert->execute([
                     'room_id' => $room['room_id'],
                     'device_id' => $room['device_id'],
-                    'recorded_at' => $recordedAt,
-                    'seq' => $reading['recorded_at']->getTimestamp(),
-                    'v' => $voltageV,
-                    'a' => $currentA,
-                    'w' => $powerW,
-                    'kwh' => round($cumulativeKwh, 6),
+                    'recorded_at' => $reading['recorded_at'],
+                    'seq' => $reading['sequence_no'],
+                    'v' => $reading['voltage_v'],
+                    'a' => $reading['current_a'],
+                    'w' => $reading['power_w'],
+                    'kwh' => $reading['energy_kwh'],
                 ]);
                 $roomInserted += $insert->rowCount();
             }
@@ -280,16 +203,16 @@ if ($mode === 'history') {
             $query = $scenario !== null ? '?' . http_build_query(['scenario' => $scenario]) : '';
             $url = $baseUrl . '/' . rawurlencode($room['room_code']) . '/now' . $query;
             $data = callSimulatorApi($url);
-            validateSimulatorRoom($data, $room['room_code']);
+            SimulatorDataMapper::validateRoom($data, $room['room_code']);
 
-            $recordedAtDateTime = parseSimulatorDateTime($data['time'] ?? null, 'time');
+            $recordedAtDateTime = SimulatorDataMapper::parseDateTime($data['time'] ?? null, 'time');
             $recordedAt = $recordedAtDateTime->format('Y-m-d H:i:s');
-            $powerKw = requireNumericField($data, 'power_kw');
+            $powerKw = SimulatorDataMapper::requireNumber($data, 'power_kw');
             $powerW = round($powerKw * 1000, 3);
-            $voltageV = requireNumericField($data, 'voltage_v');
-            $currentA = requireNumericField($data, 'current_a');
+            $voltageV = SimulatorDataMapper::requireNumber($data, 'voltage_v');
+            $currentA = SimulatorDataMapper::requireNumber($data, 'current_a');
             $powerFactor = array_key_exists('power_factor', $data)
-                ? requireNumericField($data, 'power_factor', 0.0, 1.0)
+                ? SimulatorDataMapper::requireNumber($data, 'power_factor', 0.0, 1.0)
                 : null;
 
             $previousStatement = $pdo->prepare(
