@@ -21,6 +21,7 @@ class AnomalyController extends BaseController
             'night_high' => 'Tải cao ban đêm (night_high)',
             'moving_avg' => 'Trung bình trượt (moving_avg)',
             'missing_data' => 'Mất dữ liệu (missing_data)',
+            'power_outage' => 'Mất điện (power_outage)',
         ];
 
         $anomalyModel = new AnomalyModel();

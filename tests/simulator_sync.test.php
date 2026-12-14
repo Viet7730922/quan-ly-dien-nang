@@ -91,6 +91,13 @@ runTest('accepts zero load and rejects invalid numeric values and power factors'
     });
 });
 
+runTest('detects explicit simulator outages without treating a normal zero-load sample as an outage', static function (): void {
+    assertSameValue(true, SimulatorDataMapper::isOutage(['power_kw' => 0.0, 'voltage_v' => 220.0], 'outage'));
+    assertSameValue(true, SimulatorDataMapper::isOutage(['scenario' => 'outage']));
+    assertSameValue(true, SimulatorDataMapper::isOutage(['power_kw' => 0.0, 'voltage_v' => 0.0]));
+    assertSameValue(false, SimulatorDataMapper::isOutage(['power_kw' => 0.0, 'voltage_v' => 220.0], 'normal'));
+});
+
 runTest('creates an inclusive history date range of exactly the requested number of days', static function (): void {
     $today = new DateTimeImmutable('2026-12-14 12:00:00', new DateTimeZone('Asia/Bangkok'));
     $oneDay = SimulatorDataMapper::historyRange(1, $today);

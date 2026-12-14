@@ -49,7 +49,7 @@ class AnomalyModel extends BaseModel
         string $anomalyType = ''
     ): array {
         $allowedSeverities = ['low', 'medium', 'high', 'critical'];
-        $allowedTypes = ['zscore', 'moving_avg', 'night_high', 'sudden_spike', 'missing_data', 'overload'];
+        $allowedTypes = ['zscore', 'moving_avg', 'night_high', 'sudden_spike', 'missing_data', 'overload', 'power_outage'];
         $conditions = [];
         $parameters = [];
 

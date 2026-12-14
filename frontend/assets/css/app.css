@@ -172,6 +172,12 @@ body {
     letter-spacing: .16em;
     text-transform: uppercase;
 }
+.scenario-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+.scenario-copy .eyebrow { margin-bottom: 0; }
 .page-heading h1 { font-weight: 700; }
 .live-indicator {
     display: flex;

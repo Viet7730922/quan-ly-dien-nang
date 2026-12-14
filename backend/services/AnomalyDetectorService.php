@@ -44,13 +44,38 @@ class AnomalyDetectorService
     /**
      * Phát hiện bất thường theo thời gian thực cho một mẫu telemetry mới nhận.
      */
-    public function detectRealtime(array $room, array $reading): array
+    public function detectRealtime(array $room, array $reading, bool $isOutage = false): array
     {
         $events = [];
         $roomId = (int) ($room['room_id'] ?? $room['id']);
         $power = (float) $reading['power_w'];
         $maxPower = (float) $room['max_power'];
         $baseline = max((float) $room['baseline_power'], 1.0);
+
+        if ($isOutage) {
+            $activeOutage = $this->pdo->prepare(
+                "SELECT 1 FROM anomalies
+                 WHERE room_id = ? AND anomaly_type = 'power_outage' AND is_resolved = 0
+                 LIMIT 1"
+            );
+            $activeOutage->execute([$roomId]);
+            if ($activeOutage->fetchColumn() === false) {
+                $events[] = [
+                    'type' => 'power_outage',
+                    'severity' => 'critical',
+                    'expected' => null,
+                    'deviation' => null,
+                    'z_score' => null,
+                    'description' => 'Phát hiện mất điện theo dữ liệu công tơ.',
+                ];
+            }
+        } else {
+            $this->pdo->prepare(
+                "UPDATE anomalies
+                 SET is_resolved = 1, resolved_at = ?
+                 WHERE room_id = ? AND anomaly_type = 'power_outage' AND is_resolved = 0"
+            )->execute([$reading['recorded_at'], $roomId]);
+        }
 
         if ($power > $maxPower) {
             $events[] = [

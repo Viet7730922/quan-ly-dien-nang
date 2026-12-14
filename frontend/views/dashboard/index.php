@@ -10,11 +10,11 @@
     </div>
 </div>
 
-<section class="panel mb-4" aria-labelledby="simulatorScenarioHeading">
+<section class="panel mb-4 p-3 p-lg-4" aria-labelledby="simulatorScenarioHeading">
     <div class="d-flex flex-column flex-lg-row align-items-lg-end justify-content-between gap-3">
-        <div>
+        <div class="scenario-copy">
             <span class="eyebrow">Dữ liệu giả lập</span>
-            <h2 class="h5 mb-1" id="simulatorScenarioHeading">Scenario đồng hồ điện</h2>
+            <h2 class="h5 mb-0" id="simulatorScenarioHeading">Scenario đồng hồ điện</h2>
             <p class="text-secondary mb-0">Chọn tình huống và đồng bộ ngay cho các phòng có thiết bị.</p>
         </div>
         <div class="d-flex flex-column flex-sm-row align-items-sm-end gap-2">
@@ -128,7 +128,13 @@
                     <thead><tr><th>Phòng</th><th>Công suất</th><th>Điện áp</th><th>Trạng thái</th></tr></thead>
                     <tbody id="liveRoomTable">
                     <?php foreach ($roomRows as $room): ?>
-                        <?php [$deviceStatus, $statusClass] = statusLabel($room['last_seen_at']); ?>
+                        <?php
+                        [$deviceStatus, $statusClass] = statusLabel($room['last_seen_at']);
+                        if (!empty($room['is_outage'])) {
+                            $deviceStatus = 'Mất điện';
+                            $statusClass = 'danger';
+                        }
+                        ?>
                         <tr>
                             <td><strong><?= e($room['room_code']) ?></strong><small><?= e($room['room_name']) ?></small></td>
                             <td><?= $room['power_w'] !== null ? number_format((float) $room['power_w'], 0) . ' W' : '—' ?></td>
@@ -156,7 +162,7 @@
                 <?php endif; ?>
                 <?php foreach ($recentAnomalies as $anomaly): ?>
                     <article class="alert-item severity-<?= e($anomaly['severity']) ?>">
-                        <div><strong><?= e($anomaly['room_code']) ?> · <?= e($anomaly['anomaly_type']) ?></strong><p><?= e($anomaly['description']) ?></p></div>
+                        <div><strong><?= e($anomaly['room_code']) ?> · <?= e($anomaly['anomaly_type'] === 'power_outage' ? 'Mất điện' : $anomaly['anomaly_type']) ?></strong><p><?= e($anomaly['description']) ?></p></div>
                         <time><?= e(utcDate($anomaly['detected_at'], 'H:i d/m')) ?></time>
                     </article>
                 <?php endforeach; ?>

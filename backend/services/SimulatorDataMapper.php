@@ -45,6 +45,19 @@ final class SimulatorDataMapper
         }
     }
 
+    public static function isOutage(array $data, ?string $requestedScenario = null): bool
+    {
+        if ($requestedScenario === 'outage' || ($data['scenario'] ?? null) === 'outage') {
+            return true;
+        }
+
+        return isset($data['voltage_v'], $data['power_kw'])
+            && is_numeric($data['voltage_v'])
+            && is_numeric($data['power_kw'])
+            && (float) $data['voltage_v'] === 0.0
+            && (float) $data['power_kw'] === 0.0;
+    }
+
     public static function requireNumber(
         array $data,
         string $field,

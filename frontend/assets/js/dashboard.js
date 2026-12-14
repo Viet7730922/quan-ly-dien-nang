@@ -47,6 +47,7 @@ let grid = makeGrid();
 scene.add(grid);
 
 function colorForRoom(room) {
+    if (room.is_outage) return sceneColors.critical;
     if (!room.online) return sceneColors.muted;
     const power = Number(room.power_w || 0);
     if (power >= Number(room.max_power || 1)) return sceneColors.critical;
@@ -218,7 +219,7 @@ function updateRoomTable(rooms) {
             <td><strong>${escapeHtml(room.room_code)}</strong><small>${escapeHtml(room.room_name)}</small></td>
             <td>${room.power_w == null ? '—' : Number(room.power_w).toLocaleString('vi-VN') + ' W'}</td>
             <td>${room.voltage_v == null ? '—' : Number(room.voltage_v).toFixed(1) + ' V'}</td>
-            <td><span class="badge text-bg-${room.online ? 'success' : 'secondary'}">${escapeHtml(room.status_label)}</span></td>
+            <td><span class="badge text-bg-${room.is_outage ? 'danger' : (room.online ? 'success' : 'secondary')}">${escapeHtml(room.status_label)}</span></td>
         </tr>
     `).join('');
 }

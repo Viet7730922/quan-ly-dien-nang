@@ -19,9 +19,12 @@ class ApiController extends BaseController
             $currentLoad = 0.0;
 
             foreach ($rooms as &$room) {
-                [$label] = statusLabel($room['last_seen_at']);
+                [$label, $statusClass] = statusLabel($room['last_seen_at']);
+                $isOutage = (bool) ($room['is_outage'] ?? false);
                 $room['online'] = $label === 'Trực tuyến';
-                $room['status_label'] = $label;
+                $room['is_outage'] = $isOutage;
+                $room['status_label'] = $isOutage ? 'Mất điện' : $label;
+                $room['status_class'] = $isOutage ? 'danger' : $statusClass;
                 $room['recorded_at_local'] = $room['recorded_at'] ? utcDate($room['recorded_at']) : null;
                 $onlineDevices += $room['online'] ? 1 : 0;
                 $currentLoad += (float) ($room['power_w'] ?? 0);

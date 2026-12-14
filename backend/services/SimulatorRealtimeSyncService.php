@@ -56,6 +56,7 @@ final class SimulatorRealtimeSyncService
                 $powerFactor = array_key_exists('power_factor', $data)
                     ? SimulatorDataMapper::requireNumber($data, 'power_factor', 0.0, 1.0)
                     : null;
+                $isOutage = SimulatorDataMapper::isOutage($data, $scenario);
 
                 $previousStatement = $this->pdo->prepare(
                     'SELECT recorded_at, energy_kwh
@@ -101,7 +102,7 @@ final class SimulatorRealtimeSyncService
                         'id' => $readingId,
                         'recorded_at' => $recordedAt,
                         'power_w' => $powerW,
-                    ]);
+                    ], $isOutage);
                 }
 
                 $this->pdo->commit();

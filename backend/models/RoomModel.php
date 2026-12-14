@@ -34,7 +34,13 @@ class RoomModel extends BaseModel
                 latest.power_w,
                 latest.power_factor,
                 latest.energy_kwh,
-                latest.recorded_at
+                latest.recorded_at,
+                EXISTS (
+                    SELECT 1 FROM anomalies active_outage
+                    WHERE active_outage.room_id = r.id
+                      AND active_outage.anomaly_type = 'power_outage'
+                      AND active_outage.is_resolved = 0
+                ) AS is_outage
              FROM rooms r
              LEFT JOIN floors f ON f.id = r.floor_id
              LEFT JOIN buildings b ON b.id = f.building_id
@@ -67,6 +73,12 @@ class RoomModel extends BaseModel
                 latest.power_factor,
                 latest.energy_kwh,
                 latest.recorded_at,
+                EXISTS (
+                    SELECT 1 FROM anomalies active_outage
+                    WHERE active_outage.room_id = r.id
+                      AND active_outage.anomaly_type = 'power_outage'
+                      AND active_outage.is_resolved = 0
+                ) AS is_outage,
                 COALESCE(today.energy_kwh, 0) AS today_energy
              FROM rooms r
              LEFT JOIN floors f ON f.id = r.floor_id

@@ -121,6 +121,8 @@ campus/{building}/{room}/telemetry
 
 Trên Dashboard, chọn `normal`, `peak` hoặc `outage` trong mục **Scenario đồng hồ điện** rồi nhấn **Áp dụng & đồng bộ ngay**. Yêu cầu được bảo vệ bằng CSRF token của phiên.
 
+Scenario `outage` tạo cảnh báo nghiêm trọng **Mất điện**, đánh dấu phòng trên Dashboard và trang Phòng, đồng thời giữ thiết bị ở trạng thái trực tuyến nếu công tơ vẫn gửi dữ liệu. Cảnh báo tự chuyển sang đã xử lý khi nhận được mẫu đo không còn outage. Khi cập nhật cơ sở dữ liệu cũ, nạp lại `database/database.sql` để bổ sung loại cảnh báo `power_outage`.
+
 Script `backend/scripts/sync_simulator.php` gửi `rooms.room_code` tới API giả lập. Mã phòng mẫu ký túc xá là `KTX-B203`, thống nhất với ví dụ trong tài liệu API; khi nâng cấp từ dữ liệu mẫu cũ, chạy lại `database/database.sql` để đổi `KT-B205` (nếu `KTX-B203` chưa tồn tại).
 
 Ví dụ truy vấn chuỗi thời gian:

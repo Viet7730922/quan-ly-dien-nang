@@ -65,6 +65,7 @@
                     <option value="">Mọi trạng thái</option>
                     <option value="online">Trực tuyến</option>
                     <option value="offline">Ngoại tuyến</option>
+                    <option value="outage">Mất điện</option>
                 </select>
             </div>
         </div>
@@ -75,6 +76,11 @@
 <?php foreach ($rooms as $room): ?>
     <?php
     [$deviceStatus, $statusClass] = statusLabel($room['last_seen_at']);
+    $isOutage = !empty($room['is_outage']);
+    if ($isOutage) {
+        $deviceStatus = 'Mất điện';
+        $statusClass = 'danger';
+    }
     $isOnline = $deviceStatus === 'Trực tuyến';
     $power = (float) ($room['power_w'] ?? 0);
     $loadPercent = (float) $room['max_power'] > 0 ? min(($power / (float) $room['max_power']) * 100, 100) : 0;
@@ -96,7 +102,7 @@
         data-search="<?= e(mb_strtolower($room['room_code'] . ' ' . $room['room_name'] . ' ' . ($room['device_uid'] ?? ''))) ?>"
         data-building="<?= e($room['building'] ?? '') ?>"
         data-type="<?= e($room['room_type']) ?>"
-        data-status="<?= $isOnline ? 'online' : 'offline' ?>"
+        data-status="<?= $isOutage ? 'outage' : ($isOnline ? 'online' : 'offline') ?>"
     >
         <article class="room-card h-100">
             <header>

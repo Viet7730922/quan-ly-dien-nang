@@ -85,7 +85,7 @@
                     </td>
                     <td><?= e(utcDate($anomaly['detected_at'])) ?></td>
                     <td><strong><?= e($anomaly['room_code']) ?></strong><small><?= e($anomaly['room_name']) ?></small></td>
-                    <td><code><?= e($anomaly['anomaly_type']) ?></code></td>
+                    <td><code><?= e($anomaly['anomaly_type'] === 'power_outage' ? 'Mất điện' : $anomaly['anomaly_type']) ?></code></td>
                     <td class="description-cell"><?= e($anomaly['description']) ?></td>
                     <td><span class="severity-pill <?= e($anomaly['severity']) ?>"><?= e($anomaly['severity']) ?></span></td>
                     <td><?= $anomaly['is_resolved'] ? '<span class="text-success">Đã xử lý</span>' : '<span class="text-warning">Đang mở</span>' ?></td>

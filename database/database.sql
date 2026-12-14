@@ -95,7 +95,8 @@ CREATE TABLE IF NOT EXISTS anomalies (
         'night_high',
         'sudden_spike',
         'missing_data',
-        'overload'
+        'overload',
+        'power_outage'
     ) NOT NULL,
     severity ENUM('low', 'medium', 'high', 'critical') NOT NULL DEFAULT 'medium',
     power_value DECIMAL(12,3) NULL,
@@ -116,6 +117,16 @@ CREATE TABLE IF NOT EXISTS anomalies (
     INDEX idx_anomalies_detected (detected_at),
     INDEX idx_anomalies_status (is_resolved, severity)
 ) ENGINE=InnoDB;
+
+ALTER TABLE anomalies MODIFY anomaly_type ENUM(
+    'zscore',
+    'moving_avg',
+    'night_high',
+    'sudden_spike',
+    'missing_data',
+    'overload',
+    'power_outage'
+) NOT NULL;
 
 CREATE TABLE IF NOT EXISTS room_statistics_hourly (
     room_id INT UNSIGNED NOT NULL,
