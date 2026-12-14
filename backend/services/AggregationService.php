@@ -33,7 +33,11 @@ class AggregationService
                 AVG(readings.power_w),
                 MIN(readings.power_w),
                 MAX(readings.power_w),
-                GREATEST(MAX(readings.energy_kwh) - MIN(readings.energy_kwh), 0),
+                CASE
+                    WHEN COUNT(*) = 1 AND MAX(readings.quality) = 'estimated'
+                        THEN MAX(readings.power_w) / 1000
+                    ELSE GREATEST(MAX(readings.energy_kwh) - MIN(readings.energy_kwh), 0)
+                END,
                 SUM((
                     SELECT COUNT(*)
                     FROM anomalies
