@@ -29,6 +29,11 @@ return [
         'action' => 'logout',
         'title' => 'Đăng xuất',
     ],
+    'account' => [
+        'controller' => 'AuthController',
+        'action' => 'account',
+        'title' => 'Thông tin tài khoản',
+    ],
     'dashboard' => [
         'controller' => 'DashboardController',
         'action' => 'index',

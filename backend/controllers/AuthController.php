@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 class AuthController extends BaseController
 {
-    private const POST_LOGIN_PAGES = ['dashboard', 'rooms', 'anomalies', 'reports', 'settings', 'theme'];
+    private const POST_LOGIN_PAGES = ['dashboard', 'rooms', 'anomalies', 'reports', 'settings', 'theme', 'account'];
 
     public function login(array $context): void
     {
@@ -130,6 +130,64 @@ class AuthController extends BaseController
         AuthService::signOut();
         header('Location: index.php?page=login');
         exit;
+    }
+
+    public function account(array $context): void
+    {
+        $currentUser = $context['currentUser'];
+        $pdo = Database::getInstance()->getConnection();
+        $error = null;
+        $success = null;
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            if (!AuthService::isValidCsrf($_POST['_csrf_token'] ?? null)) {
+                http_response_code(403);
+                $error = 'Phiên làm việc đã hết hạn. Hãy tải lại trang và thử lại.';
+            } else {
+                $currentPassword = $_POST['current_password'] ?? '';
+                $newPassword = $_POST['new_password'] ?? '';
+                $confirmPassword = $_POST['confirm_password'] ?? '';
+
+                if (!is_string($currentPassword) || !is_string($newPassword) || !is_string($confirmPassword)) {
+                    $error = 'Dữ liệu không hợp lệ.';
+                } elseif (strlen($newPassword) < 8) {
+                    $error = 'Mật khẩu mới phải có ít nhất 8 ký tự.';
+                } elseif ($newPassword !== $confirmPassword) {
+                    $error = 'Mật khẩu xác nhận không khớp.';
+                } else {
+                    $stmt = $pdo->prepare('SELECT password_hash FROM users WHERE id = ? LIMIT 1');
+                    $stmt->execute([$currentUser['id']]);
+                    $hash = $stmt->fetchColumn();
+
+                    if (!is_string($hash) || !password_verify($currentPassword, $hash)) {
+                        $error = 'Mật khẩu hiện tại không đúng.';
+                    } else {
+                        $update = $pdo->prepare('UPDATE users SET password_hash = ? WHERE id = ?');
+                        $update->execute([password_hash($newPassword, PASSWORD_DEFAULT), $currentUser['id']]);
+                        $success = 'Đổi mật khẩu thành công.';
+                    }
+                }
+            }
+        }
+
+        $stmt = $pdo->prepare(
+            'SELECT id, username, role, is_active, created_at, last_login_at
+             FROM users
+             WHERE id = ?
+             LIMIT 1'
+        );
+        $stmt->execute([$currentUser['id']]);
+        $account = $stmt->fetch() ?: $currentUser;
+
+        $this->render('auth/account', [
+            'activePage' => $context['activePage'],
+            'pageTitle' => $context['pageTitle'],
+            'currentUser' => $currentUser,
+            'csrfToken' => $context['csrfToken'],
+            'account' => $account,
+            'error' => $error,
+            'success' => $success,
+        ]);
     }
 
     private function safeNextPage(string $page): string
