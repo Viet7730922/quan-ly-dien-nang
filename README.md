@@ -125,6 +125,35 @@ Scenario `outage` tạo cảnh báo nghiêm trọng **Mất điện**, đánh d�
 
 Script `backend/scripts/sync_simulator.php` gửi `rooms.room_code` tới API giả lập. Mã phòng mẫu ký túc xá là `KTX-B203`, thống nhất với ví dụ trong tài liệu API; khi nâng cấp từ dữ liệu mẫu cũ, chạy lại `database/database.sql` để đổi `KT-B205` (nếu `KTX-B203` chưa tồn tại).
 
+Đồng bộ thủ công qua CLI:
+
+~~~powershell
+# Đồng bộ số đo realtime cho mọi phòng
+php backend/scripts/sync_simulator.php --mode=realtime --scenario=normal
+
+# Đồng bộ một phòng theo scenario đã chọn
+php backend/scripts/sync_simulator.php --mode=realtime --scenario=peak --room=KTX-B203
+
+# Đồng bộ lịch sử trong 7 ngày gần nhất
+php backend/scripts/sync_simulator.php --mode=history --days=7
+~~~
+
+Trên Windows, đăng ký tác vụ đồng bộ mỗi 5 phút với scenario `normal`:
+
+~~~powershell
+$projectRoot = (Get-Location).Path
+$phpPath = (Get-Command php.exe).Source
+$syncScript = Join-Path $projectRoot 'backend\scripts\sync_simulator.php'
+$action = New-ScheduledTaskAction -Execute $phpPath -Argument "`"$syncScript`" --mode=realtime --scenario=normal" -WorkingDirectory $projectRoot
+$trigger = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 5)
+$trigger.Repetition.StopAtDurationEnd = $false
+$settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 4)
+$principal = New-ScheduledTaskPrincipal -UserId ([Security.Principal.WindowsIdentity]::GetCurrent().Name) -LogonType Interactive -RunLevel Limited
+Register-ScheduledTask -TaskName 'CampusEnergySimulatorSync' -Action $action -Trigger $trigger -Settings $settings -Principal $principal -Description 'Periodically sync simulator telemetry to Campus Energy Twin.' -Force
+~~~
+
+Chạy các lệnh từ thư mục gốc dự án trong PowerShell. Tác vụ bắt đầu sau một phút, chạy dưới tài khoản Windows hiện tại và chỉ chạy khi tài khoản đó đang đăng nhập. Dùng `Get-ScheduledTask -TaskName CampusEnergySimulatorSync` để kiểm tra; sửa `-Minutes 5` và `--scenario=normal` để thay đổi chu kỳ hoặc scenario.
+
 Ví dụ truy vấn chuỗi thời gian:
 
 ~~~text
