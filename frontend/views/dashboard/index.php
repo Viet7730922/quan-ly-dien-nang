@@ -184,4 +184,5 @@ window.energyDashboard = {
     csrfToken: <?= json_encode($csrfToken, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>
 };
 </script>
-<script type="module" src="frontend/assets/js/dashboard.js"></script>
+<script src="frontend/assets/js/simulator-sync.js?v=<?= (int) filemtime(__DIR__ . '/../../assets/js/simulator-sync.js') ?>"></script>
+<script type="module" src="frontend/assets/js/dashboard.js?v=<?= (int) filemtime(__DIR__ . '/../../assets/js/dashboard.js') ?>"></script>

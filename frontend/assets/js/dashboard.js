@@ -280,53 +280,6 @@ async function loadHistory() {
     }
 }
 
-const scenarioSelect = document.getElementById('simulatorScenario');
-const scenarioButton = document.getElementById('applySimulatorScenarioBtn');
-const scenarioStatus = document.getElementById('simulatorScenarioStatus');
-
-scenarioButton?.addEventListener('click', async () => {
-    scenarioButton.disabled = true;
-    scenarioSelect.disabled = true;
-    scenarioButton.innerHTML = '<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Đang đồng bộ...';
-    scenarioStatus.className = 'small mt-2 mb-0 text-secondary';
-    scenarioStatus.textContent = 'Đang lấy số đo từ simulator cho các phòng...';
-
-    try {
-        const response = await fetch(config.simulatorSyncEndpoint, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-Token': config.csrfToken
-            },
-            body: JSON.stringify({scenario: scenarioSelect.value})
-        });
-        const payload = await response.json();
-        if (!payload || typeof payload !== 'object') {
-            throw new Error('Phản hồi đồng bộ không hợp lệ.');
-        }
-        if (!response.ok || !payload.success) {
-            if (Number(payload.synced) > 0) {
-                scenarioStatus.className = 'small mt-2 mb-0 text-warning';
-                scenarioStatus.textContent = `Đã đồng bộ ${payload.synced} phòng; ${payload.failed} phòng chưa thành công.`;
-                await Promise.all([refreshLiveData(), loadHistory()]);
-                return;
-            }
-            throw new Error(payload.message || 'Không thể đồng bộ simulator.');
-        }
-
-        scenarioStatus.className = 'small mt-2 mb-0 text-success';
-        scenarioStatus.textContent = `Đã đồng bộ ${payload.synced} phòng. Dashboard đang cập nhật...`;
-        await Promise.all([refreshLiveData(), loadHistory()]);
-    } catch (error) {
-        scenarioStatus.className = 'small mt-2 mb-0 text-danger';
-        scenarioStatus.textContent = error.message || 'Không thể đồng bộ simulator.';
-    } finally {
-        scenarioButton.disabled = false;
-        scenarioSelect.disabled = false;
-        scenarioButton.innerHTML = '<i class="bi bi-arrow-repeat me-1"></i>Áp dụng &amp; đồng bộ ngay';
-    }
-});
-
 refreshLiveData();
 loadHistory();
 setInterval(refreshLiveData, 10000);
