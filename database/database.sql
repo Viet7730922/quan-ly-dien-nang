@@ -195,6 +195,21 @@ INSERT INTO floors (building_id, floor_number, floor_name)
 SELECT id, 2, 'Tầng 2' FROM buildings WHERE building_code IN ('A', 'B', 'KT-B')
 ON DUPLICATE KEY UPDATE floor_name = VALUES(floor_name);
 
+-- Migrate the previous simulator demo room name when upgrading an existing database.
+UPDATE rooms AS previous_room
+LEFT JOIN rooms AS current_room ON current_room.room_code = 'KTX-B203'
+SET previous_room.room_code = 'KTX-B203',
+    previous_room.room_name = 'Ký túc xá B203'
+WHERE previous_room.room_code = 'KT-B205'
+  AND current_room.id IS NULL;
+
+UPDATE devices AS previous_device
+JOIN rooms AS migrated_room ON migrated_room.id = previous_device.room_id
+SET previous_device.device_name = REPLACE(previous_device.device_name, 'KT-B205', 'KTX-B203'),
+    previous_device.mqtt_topic = REPLACE(previous_device.mqtt_topic, 'KT-B205', 'KTX-B203')
+WHERE migrated_room.room_code = 'KTX-B203'
+  AND previous_device.mqtt_topic LIKE '%KT-B205%';
+
 INSERT INTO rooms (
     floor_id,
     room_code,
@@ -212,7 +227,7 @@ VALUES
     ((SELECT f.id FROM floors f JOIN buildings b ON b.id = f.building_id WHERE b.building_code = 'B' AND f.floor_number = 2), 'P201', 'Phòng máy 201', 'B', 'phong_may', 1800, 4500, 45, 3),
     ((SELECT f.id FROM floors f JOIN buildings b ON b.id = f.building_id WHERE b.building_code = 'KT-A' AND f.floor_number = 1), 'KT-A101', 'Ký túc xá A101', 'KT-A', 'ky_tuc_xa', 450, 1800, 8, 4),
     ((SELECT f.id FROM floors f JOIN buildings b ON b.id = f.building_id WHERE b.building_code = 'KT-A' AND f.floor_number = 1), 'KT-A102', 'Ký túc xá A102', 'KT-A', 'ky_tuc_xa', 420, 1700, 8, 5),
-    ((SELECT f.id FROM floors f JOIN buildings b ON b.id = f.building_id WHERE b.building_code = 'KT-B' AND f.floor_number = 2), 'KT-B205', 'Ký túc xá B205', 'KT-B', 'ky_tuc_xa', 480, 1900, 8, 6)
+    ((SELECT f.id FROM floors f JOIN buildings b ON b.id = f.building_id WHERE b.building_code = 'KT-B' AND f.floor_number = 2), 'KTX-B203', 'Ký túc xá B203', 'KT-B', 'ky_tuc_xa', 480, 1900, 8, 6)
 ON DUPLICATE KEY UPDATE
     floor_id = VALUES(floor_id),
     room_name = VALUES(room_name),
