@@ -31,55 +31,11 @@ if ($targetRoom === '') {
 }
 
 $days = $daysValue;
-$baseUrl = 'https://sim.anvatkimchi.store/v1/power';
 $pdo = Database::getInstance()->getConnection();
 $detector = new AnomalyDetectorService($pdo);
 $aggregator = new AggregationService($pdo);
-
-function callSimulatorApi(string $url): array
-{
-    $ch = curl_init($url);
-    if ($ch === false) {
-        throw new RuntimeException('Không thể khởi tạo kết nối cURL.');
-    }
-
-    $configured = curl_setopt_array($ch, [
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_CONNECTTIMEOUT => 10,
-        CURLOPT_TIMEOUT => 15,
-        CURLOPT_SSL_VERIFYPEER => true,
-        CURLOPT_SSL_VERIFYHOST => 2,
-    ]);
-    if (!$configured) {
-        $error = curl_error($ch);
-        curl_close($ch);
-        throw new RuntimeException('Không thể cấu hình cURL: ' . $error);
-    }
-
-    $response = curl_exec($ch);
-    $curlError = curl_error($ch);
-    $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
-
-    if ($response === false) {
-        throw new RuntimeException('Lỗi cURL: ' . $curlError);
-    }
-    if ($httpCode !== 200) {
-        throw new RuntimeException("API giả lập trả HTTP {$httpCode}.");
-    }
-
-    try {
-        $data = json_decode($response, true, 512, JSON_THROW_ON_ERROR);
-    } catch (JsonException $exception) {
-        throw new RuntimeException('API giả lập trả JSON không hợp lệ.', 0, $exception);
-    }
-
-    if (!is_array($data)) {
-        throw new RuntimeException('Phản hồi API giả lập phải là một đối tượng JSON.');
-    }
-
-    return SimulatorDataMapper::normalizePayload($data);
-}
+$simulatorClient = new SimulatorApiClient();
+$simulatorClient = new SimulatorApiClient();
 
 $sql = 'SELECT
             r.id AS room_id,
@@ -116,12 +72,7 @@ if ($mode === 'history') {
 
     foreach ($rooms as $room) {
         try {
-            $queryParameters = ['from' => $fromDate, 'to' => $toDate];
-            if ($scenario !== null) {
-                $queryParameters['scenario'] = $scenario;
-            }
-            $url = $baseUrl . '/' . rawurlencode($room['room_code']) . '/energy?' . http_build_query($queryParameters);
-            $data = callSimulatorApi($url);
+            $data = $simulatorClient->fetchEnergy($room['room_code'], $fromDate, $toDate, $scenario);
             SimulatorDataMapper::validateRoom($data, $room['room_code']);
 
             if (!isset($data['hourly']) || !is_array($data['hourly'])) {
@@ -198,80 +149,16 @@ if ($mode === 'history') {
         exit(1);
     }
 } else {
-    foreach ($rooms as $room) {
-        try {
-            $query = $scenario !== null ? '?' . http_build_query(['scenario' => $scenario]) : '';
-            $url = $baseUrl . '/' . rawurlencode($room['room_code']) . '/now' . $query;
-            $data = callSimulatorApi($url);
-            SimulatorDataMapper::validateRoom($data, $room['room_code']);
-
-            $recordedAtDateTime = SimulatorDataMapper::parseDateTime($data['time'] ?? null, 'time');
-            $recordedAt = $recordedAtDateTime->format('Y-m-d H:i:s');
-            $powerKw = SimulatorDataMapper::requireNumber($data, 'power_kw');
-            $powerW = round($powerKw * 1000, 3);
-            $voltageV = SimulatorDataMapper::requireNumber($data, 'voltage_v');
-            $currentA = SimulatorDataMapper::requireNumber($data, 'current_a');
-            $powerFactor = array_key_exists('power_factor', $data)
-                ? SimulatorDataMapper::requireNumber($data, 'power_factor', 0.0, 1.0)
-                : null;
-
-            $previousStatement = $pdo->prepare(
-                'SELECT recorded_at, energy_kwh
-                 FROM power_readings
-                 WHERE device_id = ?
-                 ORDER BY recorded_at DESC
-                 LIMIT 1'
-            );
-            $previousStatement->execute([$room['device_id']]);
-            $previous = $previousStatement->fetch(PDO::FETCH_ASSOC);
-            $deltaHours = 10 / 3600;
-
-            if ($previous) {
-                $previousAt = new DateTimeImmutable($previous['recorded_at'], new DateTimeZone('UTC'));
-                $deltaHours = max(0, $recordedAtDateTime->getTimestamp() - $previousAt->getTimestamp()) / 3600;
-            }
-            $cumulativeKwh = ($previous ? (float) $previous['energy_kwh'] : 0.0) + ($powerKw * $deltaHours);
-
-            $pdo->beginTransaction();
-            $insert = $pdo->prepare(
-                "INSERT IGNORE INTO power_readings
-                    (room_id, device_id, recorded_at, sequence_no, voltage_v, current_a, power_w, power_factor, energy_kwh, quality, is_missing)
-                 VALUES (:room_id, :device_id, :recorded_at, :seq, :v, :a, :w, :pf, :kwh, 'good', 0)"
-            );
-            $insert->execute([
-                'room_id' => $room['room_id'],
-                'device_id' => $room['device_id'],
-                'recorded_at' => $recordedAt,
-                'seq' => time(),
-                'v' => $voltageV,
-                'a' => $currentA,
-                'w' => $powerW,
-                'pf' => $powerFactor,
-                'kwh' => round($cumulativeKwh, 6),
-            ]);
-
-            $pdo->prepare("UPDATE devices SET status = 'online', last_seen_at = ? WHERE id = ?")
-                ->execute([$recordedAt, $room['device_id']]);
-
-            if ($insert->rowCount() > 0) {
-                $readingId = (int) $pdo->lastInsertId();
-                $detector->detectRealtime($room, [
-                    'id' => $readingId,
-                    'recorded_at' => $recordedAt,
-                    'power_w' => $powerW,
-                ]);
-            }
-
-            $pdo->commit();
-            $scenarioLabel = (string) ($data['scenario'] ?? 'unknown');
-            echo "[LIVE] {$room['room_code']} ({$scenarioLabel}): {$powerW} W | {$voltageV} V\n";
-        } catch (Throwable $exception) {
-            if ($pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
-            $failedRooms = true;
-            fwrite(STDERR, "[FAIL] {$room['room_code']}: {$exception->getMessage()}\n");
+    $result = (new SimulatorRealtimeSyncService($pdo, $simulatorClient))->sync($scenario, $targetRoom);
+    foreach ($result['rooms'] as $roomResult) {
+        if ($roomResult['success']) {
+            echo "[LIVE] {$roomResult['room_code']} ({$roomResult['scenario']}): "
+                . "{$roomResult['power_w']} W | {$roomResult['voltage_v']} V\n";
+            continue;
         }
+
+        $failedRooms = true;
+        fwrite(STDERR, "[FAIL] {$roomResult['room_code']}: {$roomResult['error']}\n");
     }
 }
 

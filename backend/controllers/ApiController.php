@@ -50,6 +50,61 @@ class ApiController extends BaseController
         }
     }
 
+    public function syncSimulator(): void
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Allow: POST');
+            $this->json(['success' => false, 'message' => 'Chỉ hỗ trợ phương thức POST.'], 405);
+        }
+
+        if (session_status() === PHP_SESSION_DISABLED) {
+            $this->json(['success' => false, 'message' => 'Session hiện không được bật.'], 500);
+        }
+        if (session_status() === PHP_SESSION_NONE && !session_start()) {
+            $this->json(['success' => false, 'message' => 'Không thể xác thực yêu cầu.'], 500);
+        }
+        $sessionToken = (string) ($_SESSION['csrf_token'] ?? '');
+        $requestToken = (string) ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
+        session_write_close();
+
+        if ($sessionToken === '' || $requestToken === '' || !hash_equals($sessionToken, $requestToken)) {
+            $this->json(['success' => false, 'message' => 'Token bảo mật không hợp lệ.'], 403);
+        }
+
+        try {
+            $payload = readJsonBody();
+            $scenario = $payload['scenario'] ?? null;
+            if (!is_string($scenario) || !in_array($scenario, ['normal', 'peak', 'outage'], true)) {
+                $this->json(['success' => false, 'message' => 'Scenario không hợp lệ.'], 422);
+            }
+
+            $result = (new SimulatorRealtimeSyncService())->sync($scenario);
+            foreach ($result['rooms'] as $room) {
+                if (!$room['success']) {
+                    error_log("Simulator sync failed for {$room['room_code']}: {$room['error']}");
+                }
+            }
+
+            if ($result['failed'] > 0) {
+                $this->json([
+                    'success' => false,
+                    'message' => 'Một số phòng chưa đồng bộ được.',
+                    'synced' => $result['succeeded'],
+                    'failed' => $result['failed'],
+                ], 502);
+            }
+
+            $this->json([
+                'success' => true,
+                'message' => 'Đã đồng bộ simulator.',
+                'synced' => $result['succeeded'],
+            ]);
+        } catch (Throwable $exception) {
+            error_log($exception->getMessage());
+            $this->json(['success' => false, 'message' => 'Không thể đồng bộ simulator.'], 500);
+        }
+    }
+
     public function getPowerData(): void
     {
         try {

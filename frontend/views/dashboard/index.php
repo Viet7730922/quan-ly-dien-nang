@@ -10,6 +10,30 @@
     </div>
 </div>
 
+<section class="panel mb-4" aria-labelledby="simulatorScenarioHeading">
+    <div class="d-flex flex-column flex-lg-row align-items-lg-end justify-content-between gap-3">
+        <div>
+            <span class="eyebrow">Dữ liệu giả lập</span>
+            <h2 class="h5 mb-1" id="simulatorScenarioHeading">Scenario đồng hồ điện</h2>
+            <p class="text-secondary mb-0">Chọn tình huống và đồng bộ ngay cho các phòng có thiết bị.</p>
+        </div>
+        <div class="d-flex flex-column flex-sm-row align-items-sm-end gap-2">
+            <div>
+                <label class="form-label mb-1" for="simulatorScenario">Tình huống</label>
+                <select class="form-select" id="simulatorScenario">
+                    <option value="normal">Bình thường</option>
+                    <option value="peak">Giờ cao điểm</option>
+                    <option value="outage">Mất điện</option>
+                </select>
+            </div>
+            <button type="button" class="btn btn-info" id="applySimulatorScenarioBtn">
+                <i class="bi bi-arrow-repeat me-1"></i>Áp dụng &amp; đồng bộ ngay
+            </button>
+        </div>
+    </div>
+    <p class="small mt-2 mb-0" id="simulatorScenarioStatus" role="status" aria-live="polite"></p>
+</section>
+
 <div class="row g-3 mb-4">
     <div class="col-sm-6 col-xl-3">
         <section class="metric-card">
@@ -147,7 +171,9 @@
 <script>
 window.energyDashboard = {
     liveEndpoint: 'backend/api/live_metrics.php',
-    historyEndpoint: 'backend/api/get_power_data.php?interval=5m&hours=24'
+    historyEndpoint: 'backend/api/get_power_data.php?interval=5m&hours=24',
+    simulatorSyncEndpoint: 'backend/api/sync_simulator.php',
+    csrfToken: <?= json_encode($csrfToken, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>
 };
 </script>
 <script type="module" src="frontend/assets/js/dashboard.js"></script>

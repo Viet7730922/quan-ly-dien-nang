@@ -117,6 +117,9 @@ campus/{building}/{room}/telemetry
 | `GET backend/api/get_anomalies.php` | Lấy danh sách cảnh báo bất thường |
 | `POST backend/api/get_anomalies.php` | Xác nhận (`acknowledge`) một cảnh báo |
 | `POST backend/api/ingest.php` | Tiếp nhận bản tin telemetry đã xác thực từ thiết bị |
+| `POST backend/api/sync_simulator.php` | Đồng bộ ngay dữ liệu giả lập theo scenario đã chọn trên Dashboard |
+
+Trên Dashboard, chọn `normal`, `peak` hoặc `outage` trong mục **Scenario đồng hồ điện** rồi nhấn **Áp dụng & đồng bộ ngay**. Yêu cầu được bảo vệ bằng CSRF token của phiên.
 
 Script `backend/scripts/sync_simulator.php` gửi `rooms.room_code` tới API giả lập. Mã phòng mẫu ký túc xá là `KTX-B203`, thống nhất với ví dụ trong tài liệu API; khi nâng cấp từ dữ liệu mẫu cũ, chạy lại `database/database.sql` để đổi `KT-B205` (nếu `KTX-B203` chưa tồn tại).
 
