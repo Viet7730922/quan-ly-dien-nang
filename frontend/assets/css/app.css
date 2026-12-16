@@ -701,19 +701,21 @@ select:focus-visible {
     }
 }
 
-body.page-entering {
+body.page-entering .app-main,
+body.page-entering .app-footer {
     opacity: 0;
     transform: translateY(.25rem);
 }
-body.page-leaving {
+body.page-leaving .app-main,
+body.page-leaving .app-footer {
     opacity: 0;
     transform: translateY(-.25rem);
     pointer-events: none;
 }
-body {
-    transition: opacity .18s ease, transform .18s ease;
-}
+.app-main,
+.app-footer { transition: opacity .18s ease, transform .18s ease; }
 
 @media (prefers-reduced-motion: reduce) {
-    body { transition: none; }
+    .app-main,
+    .app-footer { transition: none; }
 }
