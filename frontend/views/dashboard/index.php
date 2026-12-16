@@ -116,7 +116,7 @@
 </div>
 
 <div class="row g-4 dashboard-activity-row">
-    <div class="col-xl-7 dashboard-activity-column">
+    <div class="col-lg-7 dashboard-activity-column">
         <section class="panel dashboard-activity-panel">
             <div class="panel-header">
                 <div>
@@ -149,7 +149,7 @@
             </div>
         </section>
     </div>
-    <div class="col-xl-5 dashboard-activity-column">
+    <div class="col-lg-5 dashboard-activity-column">
         <section class="panel dashboard-activity-panel">
             <div class="panel-header">
                 <div>

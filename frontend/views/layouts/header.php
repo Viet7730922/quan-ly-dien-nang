@@ -81,10 +81,21 @@
                     if ($key === 'settings' && $currentUser['role'] !== 'admin') {
                         continue;
                     }
+                    $openCount = (int) ($openAnomalyCount ?? 0);
                 ?>
                     <li class="nav-item">
-                        <a class="nav-link <?= $activePage === $key ? 'active' : '' ?>" href="index.php?page=<?= e($key) ?>">
-                            <i class="bi <?= e($icon) ?> me-1"></i><?= e($label) ?>
+                        <a
+                            class="nav-link <?= $activePage === $key ? 'active' : '' ?>"
+                            href="index.php?page=<?= e($key) ?>"
+                            <?php if ($key === 'anomalies'): ?>
+                                aria-label="<?= e($label . ', ' . $openCount . ' cảnh báo chưa xử lý') ?>"
+                                title="<?= e($openCount . ' cảnh báo chưa xử lý') ?>"
+                            <?php endif; ?>
+                        >
+                            <i class="bi <?= e($icon) ?> me-1" aria-hidden="true"></i><?= e($label) ?>
+                            <?php if ($key === 'anomalies' && $openCount > 0): ?>
+                                <span class="nav-alert-count" aria-hidden="true"><?= $openCount > 99 ? '99+' : $openCount ?></span>
+                            <?php endif; ?>
                         </a>
                     </li>
                 <?php endforeach; ?>

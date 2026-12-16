@@ -19,6 +19,12 @@ abstract class BaseController
             exit('Không tìm thấy tệp giao diện: ' . e($view));
         }
 
+        if (!empty($data['currentUser']) && !isset($data['openAnomalyCount'])) {
+            $data['openAnomalyCount'] = (int) (
+                $data['openAnomalies'] ?? (new AnomalyModel())->countOpen()
+            );
+        }
+
         extract($data, EXTR_SKIP);
 
         require FRONTEND_PATH . '/views/layouts/header.php';
