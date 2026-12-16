@@ -94,4 +94,4 @@
 </nav>
 <?php endif; ?>
 
-<main class="container-fluid px-3 px-lg-4 py-4">
+<main class="container-fluid app-main px-3 px-lg-4 py-4">

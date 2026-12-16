@@ -115,9 +115,9 @@
     </div>
 </div>
 
-<div class="row g-4">
-    <div class="col-xl-7">
-        <section class="panel">
+<div class="row g-4 dashboard-activity-row">
+    <div class="col-xl-7 dashboard-activity-column">
+        <section class="panel dashboard-activity-panel">
             <div class="panel-header">
                 <div>
                     <span class="eyebrow">Telemetry mới nhất</span>
@@ -125,7 +125,7 @@
                 </div>
                 <a href="index.php?page=rooms" class="btn btn-sm btn-outline-info">Xem tất cả</a>
             </div>
-            <div class="table-responsive">
+            <div class="table-responsive dashboard-activity-body dashboard-telemetry-body">
                 <table class="table app-table align-middle mb-0">
                     <thead><tr><th>Phòng</th><th>Công suất</th><th>Điện áp</th><th>Trạng thái</th></tr></thead>
                     <tbody id="liveRoomTable">
@@ -149,8 +149,8 @@
             </div>
         </section>
     </div>
-    <div class="col-xl-5">
-        <section class="panel">
+    <div class="col-xl-5 dashboard-activity-column">
+        <section class="panel dashboard-activity-panel">
             <div class="panel-header">
                 <div>
                     <span class="eyebrow">Ưu tiên xử lý</span>
@@ -158,7 +158,7 @@
                 </div>
                 <a href="index.php?page=anomalies" class="btn btn-sm btn-outline-warning">Quản lý</a>
             </div>
-            <div class="alert-list">
+            <div class="alert-list dashboard-activity-body dashboard-alert-list">
                 <?php if (!$recentAnomalies): ?>
                     <div class="empty-state"><i class="bi bi-shield-check"></i><span>Không có cảnh báo đang mở.</span></div>
                 <?php endif; ?>

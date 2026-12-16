@@ -1,6 +1,6 @@
 </main>
 
-<footer class="container-fluid px-4 pb-4 text-secondary small">
+<footer class="container-fluid app-footer px-4 pb-4 text-secondary small">
     <div class="footer-line d-flex flex-wrap justify-content-between gap-2 pt-3">
         <span>Đồ án giám sát năng lượng thông minh cho khuôn viên trường</span>
         <span>Dữ liệu thời gian thực qua ESP32 · MQTT · MySQL</span>
