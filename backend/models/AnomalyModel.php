@@ -46,7 +46,56 @@ class AnomalyModel extends BaseModel
         ?int $roomId = null,
         int $limit = 200,
         bool $orderBySeverity = true,
+        string $anomalyType = '',
+        int $offset = 0
+    ): array {
+        [$where, $parameters] = $this->filteredConditions($status, $severity, $roomId, $anomalyType);
+        $orderBy = $orderBySeverity
+            ? "a.is_resolved, FIELD(a.severity, 'critical', 'high', 'medium', 'low'), a.detected_at DESC, a.id DESC"
+            : 'a.detected_at DESC, a.id DESC';
+
+        $statement = $this->pdo->prepare(
+            "SELECT a.*, r.room_code, r.room_name
+             FROM anomalies a
+             JOIN rooms r ON r.id = a.room_id
+             $where
+             ORDER BY $orderBy
+             LIMIT ? OFFSET ?"
+        );
+        $index = 1;
+        foreach ($parameters as $param) {
+            $statement->bindValue($index++, $param);
+        }
+        $statement->bindValue($index++, $limit, PDO::PARAM_INT);
+        $statement->bindValue($index, max(0, $offset), PDO::PARAM_INT);
+        $statement->execute();
+
+        return $statement->fetchAll();
+    }
+
+    public function countFiltered(
+        string $status = 'open',
+        string $severity = '',
+        ?int $roomId = null,
         string $anomalyType = ''
+    ): int {
+        [$where, $parameters] = $this->filteredConditions($status, $severity, $roomId, $anomalyType);
+        $statement = $this->pdo->prepare(
+            "SELECT COUNT(*)
+             FROM anomalies a
+             JOIN rooms r ON r.id = a.room_id
+             $where"
+        );
+        $statement->execute($parameters);
+
+        return (int) $statement->fetchColumn();
+    }
+
+    private function filteredConditions(
+        string $status,
+        string $severity,
+        ?int $roomId,
+        string $anomalyType
     ): array {
         $allowedSeverities = ['low', 'medium', 'high', 'critical'];
         $allowedTypes = ['zscore', 'moving_avg', 'night_high', 'sudden_spike', 'missing_data', 'overload', 'power_outage'];
@@ -72,26 +121,8 @@ class AnomalyModel extends BaseModel
         }
 
         $where = $conditions ? 'WHERE ' . implode(' AND ', $conditions) : '';
-        $orderBy = $orderBySeverity
-            ? "a.is_resolved, FIELD(a.severity, 'critical', 'high', 'medium', 'low'), a.detected_at DESC"
-            : 'a.detected_at DESC';
 
-        $statement = $this->pdo->prepare(
-            "SELECT a.*, r.room_code, r.room_name
-             FROM anomalies a
-             JOIN rooms r ON r.id = a.room_id
-             $where
-             ORDER BY $orderBy
-             LIMIT ?"
-        );
-        $index = 1;
-        foreach ($parameters as $param) {
-            $statement->bindValue($index++, $param);
-        }
-        $statement->bindValue($index, $limit, PDO::PARAM_INT);
-        $statement->execute();
-
-        return $statement->fetchAll();
+        return [$where, $parameters];
     }
 
     public function resolveById(int $id): int

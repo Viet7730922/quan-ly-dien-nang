@@ -101,6 +101,47 @@
             </tbody>
         </table>
     </div>
+    <?php if ($totalAnomalies > 0): ?>
+        <?php
+        $firstAnomaly = ($page - 1) * $pageSize + 1;
+        $lastAnomaly = min($page * $pageSize, $totalAnomalies);
+        $paginationPages = range(max(1, $page - 2), min($totalPages, $page + 2));
+        $paginationParams = [
+            'page' => 'anomalies',
+            'status' => $status,
+            'severity' => $severity,
+            'room_id' => $roomId,
+            'anomaly_type' => $anomalyType,
+        ];
+        $paginationUrl = static function (int $targetPage) use ($paginationParams): string {
+            return 'index.php?' . http_build_query($paginationParams + ['page_number' => $targetPage]);
+        };
+        ?>
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 p-3">
+            <small class="text-secondary">
+                Hiển thị <?= $firstAnomaly ?>–<?= $lastAnomaly ?> trên <?= $totalAnomalies ?> cảnh báo
+            </small>
+            <?php if ($totalPages > 1): ?>
+                <nav aria-label="Phân trang cảnh báo">
+                    <ul class="pagination pagination-sm mb-0">
+                        <li class="page-item <?= $page <= 1 ? 'disabled' : '' ?>">
+                            <a class="page-link" href="<?= e($paginationUrl(max(1, $page - 1))) ?>" aria-label="Trang trước">Trước</a>
+                        </li>
+                        <?php foreach ($paginationPages as $pageNumber): ?>
+                            <li class="page-item <?= $pageNumber === $page ? 'active' : '' ?>">
+                                <a class="page-link" href="<?= e($paginationUrl($pageNumber)) ?>" <?= $pageNumber === $page ? 'aria-current="page"' : '' ?>>
+                                    <?= $pageNumber ?>
+                                </a>
+                            </li>
+                        <?php endforeach; ?>
+                        <li class="page-item <?= $page >= $totalPages ? 'disabled' : '' ?>">
+                            <a class="page-link" href="<?= e($paginationUrl(min($totalPages, $page + 1))) ?>" aria-label="Trang sau">Sau</a>
+                        </li>
+                    </ul>
+                </nav>
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
 </section>
 
 <script>

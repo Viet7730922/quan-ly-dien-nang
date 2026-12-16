@@ -13,6 +13,7 @@ class AnomalyController extends BaseController
         $status = (string) ($_GET['status'] ?? 'open');
         $roomId = requestInt('room_id');
         $anomalyType = (string) ($_GET['anomaly_type'] ?? '');
+        $pageSize = 25;
         $allowedSeverities = ['low', 'medium', 'high', 'critical'];
         $allowedTypes = [
             'overload' => 'Quá tải (overload)',
@@ -26,7 +27,19 @@ class AnomalyController extends BaseController
 
         $anomalyModel = new AnomalyModel();
         $roomModel = new RoomModel();
-        $anomalies = $anomalyModel->getFiltered($status, $severity, $roomId, 200, true, $anomalyType);
+        $totalAnomalies = $anomalyModel->countFiltered($status, $severity, $roomId, $anomalyType);
+        $totalPages = max(1, (int) ceil($totalAnomalies / $pageSize));
+        $page = filter_var($_GET['page_number'] ?? 1, FILTER_VALIDATE_INT);
+        $page = $page !== false ? max(1, min($page, $totalPages)) : 1;
+        $anomalies = $anomalyModel->getFiltered(
+            $status,
+            $severity,
+            $roomId,
+            $pageSize,
+            true,
+            $anomalyType,
+            ($page - 1) * $pageSize
+        );
         $openBySeverity = $anomalyModel->countOpenBySeverity();
 
         $this->render('anomalies/index', [
@@ -37,6 +50,10 @@ class AnomalyController extends BaseController
             'roomId' => $roomId,
             'anomalyType' => $anomalyType,
             'rooms' => $roomModel->getSimpleList(),
+            'page' => $page,
+            'pageSize' => $pageSize,
+            'totalAnomalies' => $totalAnomalies,
+            'totalPages' => $totalPages,
             'allowedSeverities' => $allowedSeverities,
             'allowedTypes' => $allowedTypes,
             'anomalies' => $anomalies,
