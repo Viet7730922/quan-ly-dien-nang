@@ -244,12 +244,12 @@ INSERT INTO rooms (
     sort_order
 )
 VALUES
-    ((SELECT f.id FROM floors f JOIN buildings b ON b.id = f.building_id WHERE b.building_code = 'A' AND f.floor_number = 1), 'P101', 'Phòng học 101', 'A', 'phong_hoc', 950, 2500, 60, 1),
-    ((SELECT f.id FROM floors f JOIN buildings b ON b.id = f.building_id WHERE b.building_code = 'A' AND f.floor_number = 1), 'P102', 'Phòng học 102', 'A', 'phong_hoc', 880, 2400, 50, 2),
-    ((SELECT f.id FROM floors f JOIN buildings b ON b.id = f.building_id WHERE b.building_code = 'B' AND f.floor_number = 2), 'P201', 'Phòng máy 201', 'B', 'phong_may', 1800, 4500, 45, 3),
-    ((SELECT f.id FROM floors f JOIN buildings b ON b.id = f.building_id WHERE b.building_code = 'KT-A' AND f.floor_number = 1), 'KT-A101', 'Ký túc xá A101', 'KT-A', 'ky_tuc_xa', 450, 1800, 8, 4),
-    ((SELECT f.id FROM floors f JOIN buildings b ON b.id = f.building_id WHERE b.building_code = 'KT-A' AND f.floor_number = 1), 'KT-A102', 'Ký túc xá A102', 'KT-A', 'ky_tuc_xa', 420, 1700, 8, 5),
-    ((SELECT f.id FROM floors f JOIN buildings b ON b.id = f.building_id WHERE b.building_code = 'KT-B' AND f.floor_number = 2), 'KTX-B203', 'Ký túc xá B203', 'KT-B', 'ky_tuc_xa', 480, 1900, 8, 6)
+    ((SELECT f.id FROM floors f JOIN buildings b ON b.id = f.building_id WHERE b.building_code = 'A' AND f.floor_number = 1), 'P101', 'Phòng học 101', 'A', 'phong_hoc', 3300, 5000, 60, 1),
+    ((SELECT f.id FROM floors f JOIN buildings b ON b.id = f.building_id WHERE b.building_code = 'A' AND f.floor_number = 1), 'P102', 'Phòng học 102', 'A', 'phong_hoc', 3600, 5600, 50, 2),
+    ((SELECT f.id FROM floors f JOIN buildings b ON b.id = f.building_id WHERE b.building_code = 'B' AND f.floor_number = 2), 'P201', 'Phòng máy 201', 'B', 'phong_may', 3400, 5200, 45, 3),
+    ((SELECT f.id FROM floors f JOIN buildings b ON b.id = f.building_id WHERE b.building_code = 'KT-A' AND f.floor_number = 1), 'KT-A101', 'Ký túc xá A101', 'KT-A', 'ky_tuc_xa', 3200, 4800, 8, 4),
+    ((SELECT f.id FROM floors f JOIN buildings b ON b.id = f.building_id WHERE b.building_code = 'KT-A' AND f.floor_number = 1), 'KT-A102', 'Ký túc xá A102', 'KT-A', 'ky_tuc_xa', 3800, 5800, 8, 5),
+    ((SELECT f.id FROM floors f JOIN buildings b ON b.id = f.building_id WHERE b.building_code = 'KT-B' AND f.floor_number = 2), 'KTX-B203', 'Ký túc xá B203', 'KT-B', 'ky_tuc_xa', 3800, 5800, 8, 6)
 ON DUPLICATE KEY UPDATE
     floor_id = VALUES(floor_id),
     room_name = VALUES(room_name),
