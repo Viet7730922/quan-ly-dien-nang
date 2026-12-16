@@ -47,9 +47,18 @@ class AnomalyModel extends BaseModel
         int $limit = 200,
         bool $orderBySeverity = true,
         string $anomalyType = '',
-        int $offset = 0
+        int $offset = 0,
+        ?string $fromUtc = null,
+        ?string $toExclusiveUtc = null
     ): array {
-        [$where, $parameters] = $this->filteredConditions($status, $severity, $roomId, $anomalyType);
+        [$where, $parameters] = $this->filteredConditions(
+            $status,
+            $severity,
+            $roomId,
+            $anomalyType,
+            $fromUtc,
+            $toExclusiveUtc
+        );
         $orderBy = $orderBySeverity
             ? "a.is_resolved, FIELD(a.severity, 'critical', 'high', 'medium', 'low'), a.detected_at DESC, a.id DESC"
             : 'a.detected_at DESC, a.id DESC';
@@ -77,9 +86,18 @@ class AnomalyModel extends BaseModel
         string $status = 'open',
         string $severity = '',
         ?int $roomId = null,
-        string $anomalyType = ''
+        string $anomalyType = '',
+        ?string $fromUtc = null,
+        ?string $toExclusiveUtc = null
     ): int {
-        [$where, $parameters] = $this->filteredConditions($status, $severity, $roomId, $anomalyType);
+        [$where, $parameters] = $this->filteredConditions(
+            $status,
+            $severity,
+            $roomId,
+            $anomalyType,
+            $fromUtc,
+            $toExclusiveUtc
+        );
         $statement = $this->pdo->prepare(
             "SELECT COUNT(*)
              FROM anomalies a
@@ -95,7 +113,9 @@ class AnomalyModel extends BaseModel
         string $status,
         string $severity,
         ?int $roomId,
-        string $anomalyType
+        string $anomalyType,
+        ?string $fromUtc,
+        ?string $toExclusiveUtc
     ): array {
         $allowedSeverities = ['low', 'medium', 'high', 'critical'];
         $allowedTypes = ['zscore', 'moving_avg', 'night_high', 'sudden_spike', 'missing_data', 'overload', 'power_outage'];
@@ -113,6 +133,14 @@ class AnomalyModel extends BaseModel
         if (in_array($anomalyType, $allowedTypes, true)) {
             $conditions[] = 'a.anomaly_type = ?';
             $parameters[] = $anomalyType;
+        }
+        if ($fromUtc !== null) {
+            $conditions[] = 'a.detected_at >= ?';
+            $parameters[] = $fromUtc;
+        }
+        if ($toExclusiveUtc !== null) {
+            $conditions[] = 'a.detected_at < ?';
+            $parameters[] = $toExclusiveUtc;
         }
         if ($status === 'open') {
             $conditions[] = 'a.is_resolved = 0';

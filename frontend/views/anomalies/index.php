@@ -52,7 +52,18 @@
                     <?php endforeach; ?>
                 </select>
             </div>
+            <div class="col-auto">
+                <label class="form-label" for="anomalyStartDate">Từ ngày</label>
+                <input class="form-control form-control-sm" type="date" id="anomalyStartDate" name="start_date" value="<?= e($startDate) ?>">
+            </div>
+            <div class="col-auto">
+                <label class="form-label" for="anomalyEndDate">Đến ngày</label>
+                <input class="form-control form-control-sm" type="date" id="anomalyEndDate" name="end_date" value="<?= e($endDate) ?>">
+            </div>
             <div class="col-auto"><button class="btn btn-sm btn-info">Lọc dữ liệu</button></div>
+            <?php if ($startDate !== '' || $endDate !== ''): ?>
+                <div class="col-auto"><a class="btn btn-sm btn-outline-secondary" href="index.php?page=anomalies">Xóa lọc ngày</a></div>
+            <?php endif; ?>
         </form>
         <?php if ($canResolve): ?>
             <button type="button" class="btn btn-sm btn-outline-success d-none" id="resolveBulkBtn">
@@ -60,6 +71,9 @@
             </button>
         <?php endif; ?>
     </div>
+    <?php if ($dateFilterError !== null): ?>
+        <div class="alert alert-warning mx-3 mt-3 mb-0" role="alert"><?= e($dateFilterError) ?></div>
+    <?php endif; ?>
     <div class="table-responsive">
         <table class="table app-table align-middle mb-0">
             <thead>
@@ -112,6 +126,8 @@
             'severity' => $severity,
             'room_id' => $roomId,
             'anomaly_type' => $anomalyType,
+            'start_date' => $startDate,
+            'end_date' => $endDate,
         ];
         $paginationUrl = static function (int $targetPage) use ($paginationParams): string {
             return 'index.php?' . http_build_query($paginationParams + ['page_number' => $targetPage]);
