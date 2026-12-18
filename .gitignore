@@ -10,3 +10,4 @@ config.local.php
 *.tmp
 .DS_Store
 Thumbs.db
+presentation/
