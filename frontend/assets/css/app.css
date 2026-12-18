@@ -688,6 +688,42 @@ select:focus-visible {
     .dashboard-activity-row { align-items: stretch; }
     .dashboard-activity-column { display: flex; }
     .dashboard-activity-panel { height: 31rem; }
+
+    .compact-page .page-heading { margin-bottom: .75rem !important; }
+    .compact-page .metric-card {
+        min-height: 0;
+        padding: .6rem .9rem;
+        gap: .75rem;
+        border-radius: .85rem;
+    }
+    .compact-page .metric-icon {
+        flex: 0 0 2.5rem;
+        width: 2.5rem;
+        height: 2.5rem;
+        font-size: 1.15rem;
+        border-radius: .7rem;
+    }
+    .compact-page .metric-card span { font-size: .8rem; line-height: 1.2; }
+    .compact-page .metric-card strong { font-size: 1.15rem; margin: .05rem 0; line-height: 1.2; }
+    .compact-page .metric-card small { font-size: .7rem; line-height: 1.2; }
+    .compact-page .panel-header { padding: .65rem 1rem; }
+    .compact-page .app-table th,
+    .compact-page .app-table td { padding: .45rem .75rem; }
+    .users-table-wrap {
+        max-height: calc(100vh - 20.5rem);
+        min-height: 10rem;
+        overflow-y: auto;
+    }
+    .users-table-wrap thead th {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: var(--app-panel);
+    }
+    .settings-field-desc {
+        font-size: .78rem;
+        line-height: 1.35;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {

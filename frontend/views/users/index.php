@@ -16,32 +16,33 @@ $roleSummaries = [
 ];
 ?>
 
-<div class="page-heading d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+<div class="compact-page">
+<div class="page-heading d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
     <div>
         <span class="eyebrow">Quản trị truy cập (RBAC)</span>
-        <h1 class="h3 mb-1">Phân quyền &amp; Tài khoản</h1>
-        <p class="text-secondary mb-0">Quản lý danh sách tài khoản, phân vai trò và trạng thái hoạt động của người dùng.</p>
+        <h1 class="h4 mb-0">Phân quyền &amp; Tài khoản</h1>
+        <p class="text-secondary small mb-0">Quản lý danh sách tài khoản, phân vai trò và trạng thái hoạt động của người dùng.</p>
     </div>
-    <button type="button" class="btn btn-info" id="openCreateUserBtn">
+    <button type="button" class="btn btn-sm btn-info" id="openCreateUserBtn">
         <i class="bi bi-person-plus me-1"></i>Thêm tài khoản
     </button>
 </div>
 
 <?php if (!empty($flashSuccess)): ?>
-    <div class="alert alert-success alert-dismissible fade show" role="alert">
+    <div class="alert alert-success alert-dismissible fade show py-2 mb-3" role="alert">
         <i class="bi bi-check-circle me-2"></i><?= e($flashSuccess) ?>
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
     </div>
 <?php endif; ?>
 
 <?php if (!empty($flashError)): ?>
-    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+    <div class="alert alert-danger alert-dismissible fade show py-2 mb-3" role="alert">
         <i class="bi bi-exclamation-triangle me-2"></i><?= e($flashError) ?>
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
     </div>
 <?php endif; ?>
 
-<div class="row g-3 mb-4">
+<div class="row g-3 mb-3">
     <div class="col-sm-6 col-xl-3">
         <section class="metric-card">
             <div class="metric-icon text-info"><i class="bi bi-people"></i></div>
@@ -108,7 +109,7 @@ $roleSummaries = [
         </div>
     </div>
 
-    <div class="table-responsive">
+    <div class="table-responsive users-table-wrap">
         <table class="table app-table align-middle mb-0">
             <thead>
                 <tr>
@@ -218,6 +219,7 @@ $roleSummaries = [
         </table>
     </div>
 </section>
+</div>
 
 <!-- Modal Thêm / Sửa Tài khoản -->
 <div class="modal fade" id="userModal" tabindex="-1" aria-labelledby="userModalTitle" aria-hidden="true">
