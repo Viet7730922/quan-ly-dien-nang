@@ -36,8 +36,8 @@ class UserController extends BaseController
 
                     $this->validateUsername($username);
                     $this->validateRole($role);
-                    if (strlen($password) < 8) {
-                        throw new InvalidArgumentException('Mật khẩu phải có ít nhất 8 ký tự.');
+                    if (strlen($password) < 12) {
+                        throw new InvalidArgumentException('Mật khẩu phải có ít nhất 12 ký tự.');
                     }
 
                     $userModel->createUser($username, $password, $role, $isActive);
@@ -60,8 +60,8 @@ class UserController extends BaseController
 
                     $this->validateUsername($username);
                     $this->validateRole($role);
-                    if ($newPassword !== '' && strlen($newPassword) < 8) {
-                        throw new InvalidArgumentException('Mật khẩu mới phải có ít nhất 8 ký tự.');
+                    if ($newPassword !== '' && strlen($newPassword) < 12) {
+                        throw new InvalidArgumentException('Mật khẩu mới phải có ít nhất 12 ký tự.');
                     }
 
                     if ((int) $userId === (int) $currentUser['id']) {

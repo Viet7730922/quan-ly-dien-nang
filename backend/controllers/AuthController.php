@@ -150,8 +150,8 @@ class AuthController extends BaseController
 
                 if (!is_string($currentPassword) || !is_string($newPassword) || !is_string($confirmPassword)) {
                     $error = 'Dữ liệu không hợp lệ.';
-                } elseif (strlen($newPassword) < 8) {
-                    $error = 'Mật khẩu mới phải có ít nhất 8 ký tự.';
+                } elseif (strlen($newPassword) < 12) {
+                    $error = 'Mật khẩu mới phải có ít nhất 12 ký tự.';
                 } elseif ($newPassword !== $confirmPassword) {
                     $error = 'Mật khẩu xác nhận không khớp.';
                 } else {

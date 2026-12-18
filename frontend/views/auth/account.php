@@ -92,7 +92,7 @@ $lastLoginAt = !empty($account['last_login_at']) ? (string) $account['last_login
     <div class="col-lg-7">
         <section class="panel p-4 h-100">
             <h2 class="h5 mb-1"><i class="bi bi-key me-2 text-info"></i>Đổi mật khẩu</h2>
-            <p class="text-secondary small mb-4">Sử dụng mật khẩu tối thiểu 8 ký tự để bảo vệ tài khoản.</p>
+            <p class="text-secondary small mb-4">Sử dụng mật khẩu tối thiểu 12 ký tự để bảo vệ tài khoản.</p>
 
             <?php if ($error !== null): ?>
                 <div class="alert alert-danger" role="alert"><?= e($error) ?></div>
@@ -111,11 +111,11 @@ $lastLoginAt = !empty($account['last_login_at']) ? (string) $account['last_login
                 <div class="row g-3 mb-4">
                     <div class="col-md-6">
                         <label class="form-label" for="new_password">Mật khẩu mới</label>
-                        <input class="form-control" type="password" id="new_password" name="new_password" minlength="8" autocomplete="new-password" required>
+                        <input class="form-control" type="password" id="new_password" name="new_password" minlength="12" autocomplete="new-password" required>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label" for="confirm_password">Xác nhận mật khẩu mới</label>
-                        <input class="form-control" type="password" id="confirm_password" name="confirm_password" minlength="8" autocomplete="new-password" required>
+                        <input class="form-control" type="password" id="confirm_password" name="confirm_password" minlength="12" autocomplete="new-password" required>
                     </div>
                 </div>
                 <div class="d-flex flex-wrap gap-2">

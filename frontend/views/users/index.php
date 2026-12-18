@@ -271,11 +271,11 @@ $roleSummaries = [
                             class="form-control"
                             id="modalPassword"
                             name="password"
-                            minlength="8"
-                            placeholder="Tối thiểu 8 ký tự"
+                            minlength="12"
+                            placeholder="Tối thiểu 12 ký tự"
                             autocomplete="new-password"
                         >
-                        <div class="form-text" id="modalPasswordHelp">Tối thiểu 8 ký tự.</div>
+                        <div class="form-text" id="modalPasswordHelp">Tối thiểu 12 ký tự.</div>
                     </div>
 
                     <div class="form-check form-switch">
@@ -349,7 +349,7 @@ $roleSummaries = [
         modalPassword.value = '';
         modalPassword.required = true;
         modalPasswordLabel.textContent = 'Mật khẩu';
-        modalPasswordHelp.textContent = 'Tối thiểu 8 ký tự.';
+        modalPasswordHelp.textContent = 'Tối thiểu 12 ký tự.';
         modalIsActive.checked = true;
         modalIsActive.disabled = false;
         selfRoleHint.classList.add('d-none');
@@ -367,7 +367,7 @@ $roleSummaries = [
             modalPassword.value = '';
             modalPassword.required = false;
             modalPasswordLabel.textContent = 'Mật khẩu mới (không bắt buộc)';
-            modalPasswordHelp.textContent = 'Để trống nếu giữ nguyên mật khẩu hiện tại. Nếu đổi, cần tối thiểu 8 ký tự.';
+            modalPasswordHelp.textContent = 'Để trống nếu giữ nguyên mật khẩu hiện tại. Nếu đổi, cần tối thiểu 12 ký tự.';
             modalIsActive.checked = Boolean(data.is_active);
 
             const isSelf = Boolean(data.is_self);

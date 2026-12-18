@@ -19,11 +19,6 @@ return [
         'title' => 'Đăng ký tài khoản',
         'public' => true,
     ],
-    'account' => [
-        'controller' => 'AccountController',
-        'action' => 'index',
-        'title' => 'Thông tin tài khoản',
-    ],
     'logout' => [
         'controller' => 'AuthController',
         'action' => 'logout',
