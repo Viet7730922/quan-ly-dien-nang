@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 class AuthController extends BaseController
 {
-    private const POST_LOGIN_PAGES = ['dashboard', 'rooms', 'anomalies', 'reports', 'settings', 'theme', 'account'];
+    private const POST_LOGIN_PAGES = ['dashboard', 'rooms', 'anomalies', 'reports', 'settings', 'theme', 'account', 'users'];
 
     public function login(array $context): void
     {

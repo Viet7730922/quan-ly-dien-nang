@@ -74,11 +74,12 @@
                     'rooms' => ['Phòng', 'bi-building'],
                     'anomalies' => ['Cảnh báo', 'bi-exclamation-triangle'],
                     'reports' => ['Báo cáo', 'bi-bar-chart-line'],
+                    'users' => ['Phân quyền', 'bi-people'],
                     'settings' => ['Cấu hình', 'bi-sliders'],
                     'theme' => ['Giao diện', 'bi-palette'],
                 ];
                 foreach ($navigation as $key => [$label, $icon]):
-                    if ($key === 'settings' && $currentUser['role'] !== 'admin') {
+                    if (in_array($key, ['settings', 'users'], true) && $currentUser['role'] !== 'admin') {
                         continue;
                     }
                     $openCount = (int) ($openAnomalyCount ?? 0);

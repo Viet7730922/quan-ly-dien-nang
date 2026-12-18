@@ -156,7 +156,9 @@
                     <span class="eyebrow">Ưu tiên xử lý</span>
                     <h2 class="h5 mb-0">Cảnh báo gần đây</h2>
                 </div>
-                <a href="index.php?page=anomalies" class="btn btn-sm btn-outline-warning">Quản lý</a>
+                <?php if ($canOperate): ?>
+                    <a href="index.php?page=anomalies" class="btn btn-sm btn-outline-warning">Quản lý</a>
+                <?php endif; ?>
             </div>
             <div class="alert-list dashboard-activity-body dashboard-alert-list">
                 <?php if (!$recentAnomalies): ?>

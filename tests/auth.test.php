@@ -76,6 +76,25 @@ try {
         assertAuthSame(false, AuthService::userHasRole(['role' => 'viewer'], ['admin', 'operator']));
         assertAuthSame(true, AuthService::userHasRole(['role' => 'viewer'], ['admin', 'operator', 'viewer']));
     });
+
+    runAuthTest('creates, updates, lists, and deletes accounts via UserModel', static function () use ($pdo, $auth): void {
+        $userModel = new UserModel($pdo);
+        $managedUsername = 'managed-' . bin2hex(random_bytes(5));
+        $id = $userModel->createUser($managedUsername, 'initial-pass-123', 'viewer', true);
+
+        $created = $userModel->findById($id);
+        assertAuthSame($managedUsername, $created['username'] ?? null);
+        assertAuthSame('viewer', $created['role'] ?? null);
+
+        $userModel->updateUser($id, $managedUsername . '-edited', 'operator', true, 'updated-pass-123');
+        $updated = $userModel->findById($id);
+        assertAuthSame($managedUsername . '-edited', $updated['username'] ?? null);
+        assertAuthSame('operator', $updated['role'] ?? null);
+        assertAuthSame('operator', $auth->authenticate($managedUsername . '-edited', 'updated-pass-123')['role'] ?? null);
+
+        $userModel->deleteUser($id);
+        assertAuthSame(null, $userModel->findById($id));
+    });
 } finally {
     if ($pdo->inTransaction()) {
         $pdo->rollBack();

@@ -65,4 +65,10 @@ return [
         'title' => 'Cấu hình hệ thống',
         'roles' => ['admin'],
     ],
+    'users' => [
+        'controller' => 'UserController',
+        'action' => 'index',
+        'title' => 'Phân quyền & Tài khoản',
+        'roles' => ['admin'],
+    ],
 ];
