@@ -56,24 +56,24 @@ test('an edit persists across navigation and a reload, with stable color referen
 test('malformed stored preferences and unsafe values preserve usable default colors', () => {
     for (const saved of ['{broken', 'null', '[]', '"string"']) {
         const app = loadTheme({storage: new Map([[storageKey, saved]])});
-        assert.equal(app.theme.colors.background, '#0B0F17');
+        assert.equal(app.theme.colors.background, '#F3F4F6');
     }
     const app = loadTheme({storage: new Map([[storageKey, JSON.stringify({energy: '#abcdef', text: 'red'})]])});
     app.theme.apply({background: 'url(javascript:bad)', telemetry: '#fff', critical: null, unknown: '#FFFFFF'});
     assert.equal(app.theme.colors.energy, '#ABCDEF');
-    assert.equal(app.theme.colors.text, '#F9FAFB');
-    assert.equal(app.theme.colors.background, '#0B0F17');
-    assert.equal(app.theme.colors.telemetry, '#06B6D4');
+    assert.equal(app.theme.colors.text, '#111827');
+    assert.equal(app.theme.colors.background, '#F3F4F6');
+    assert.equal(app.theme.colors.telemetry, '#0E7490');
     assert.equal(Object.keys(app.theme.colors).length, 9);
 });
 
-test('reset restores and saves all defaults after switching to a light theme', () => {
+test('reset restores and saves all defaults after switching to a dark theme', () => {
     const app = loadTheme();
-    app.theme.apply(app.theme.presets.light.colors);
-    assert.equal(app.root.dataset.bsTheme, 'light');
-    assert.equal(app.root.style.colorScheme, 'light');
-    app.theme.reset();
+    app.theme.apply(app.theme.presets.slate.colors);
     assert.equal(app.root.dataset.bsTheme, 'dark');
+    assert.equal(app.root.style.colorScheme, 'dark');
+    app.theme.reset();
+    assert.equal(app.root.dataset.bsTheme, 'light');
     assert.deepEqual({...app.theme.colors}, {...app.theme.defaults});
     assert.deepEqual(JSON.parse(app.storage.get(storageKey)), {...app.theme.defaults});
 });
@@ -88,7 +88,7 @@ test('a different tab updates current preferences without writing them back', ()
     second.window.dispatchEvent({type: 'storage', key: null, storageArea: second.window.localStorage, newValue: null});
     assert.deepEqual({...second.theme.colors}, {...second.theme.defaults});
     second.window.dispatchEvent({type: 'storage', key: storageKey, storageArea: {}, newValue: JSON.stringify({energy: '#ABCDEF'})});
-    assert.equal(second.theme.colors.energy, '#10B981', 'Session storage and unrelated storage areas are ignored');
+    assert.equal(second.theme.colors.energy, '#047857', 'Session storage and unrelated storage areas are ignored');
 });
 
 test('blocked or full storage still allows editing the UI for this page', () => {
@@ -147,7 +147,7 @@ test('preferences can load before Chart.js and configure it once it is available
     app.window.Chart = {defaults: {plugins: {tooltip: {}}}, instances: {}};
     app.documentListeners.get('DOMContentLoaded')();
     assert.equal(app.window.Chart.defaults.color, '#123456');
-    assert.equal(app.window.Chart.defaults.plugins.tooltip.titleColor, '#F9FAFB');
+    assert.equal(app.window.Chart.defaults.plugins.tooltip.titleColor, '#111827');
 });
 
 test('light and dark backgrounds choose readable button foregrounds and native control modes', () => {

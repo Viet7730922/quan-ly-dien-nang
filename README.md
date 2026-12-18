@@ -81,11 +81,11 @@ http://localhost/quan-ly-dien-nang/
 
 ## Đăng nhập và phân quyền
 
-Người dùng có thể tự đăng ký từ liên kết ở trang đăng nhập; mọi tài khoản tự đăng ký luôn nhận vai trò `viewer`. Admin có thể tạo tài khoản vận hành/quản trị bằng `backend/scripts/create_user.php --username=<tên> --role=<vai trò>`; truyền mật khẩu qua stdin, không đặt mật khẩu trong tham số dòng lệnh. Menu ảnh đại diện mở thông tin tài khoản và đăng xuất. Vai trò:
+Người dùng có thể tự đăng ký từ liên kết ở trang đăng nhập; mọi tài khoản tự đăng ký luôn nhận vai trò `viewer`. Admin có thể tạo tài khoản đầu tiên bằng CLI `backend/scripts/create_user.php --username=<tên> --role=<vai trò>` (truyền mật khẩu qua stdin), sau đó quản lý toàn bộ danh sách tài khoản (thêm, sửa, đổi vai trò, khóa/mở khóa, xóa) trực tiếp tại trang **Phân quyền** (`index.php?page=users`). Menu ảnh đại diện mở trang **Thông tin tài khoản** (`index.php?page=account` — xem hồ sơ, quyền hạn và đổi mật khẩu) và nút đăng xuất. Vai trò:
 
 | Vai trò | Quyền |
 |---|---|
-| `admin` | Toàn quyền, gồm quản lý phòng/thiết bị và cấu hình |
+| `admin` | Toàn quyền, gồm quản lý phòng/thiết bị, tài khoản/phân quyền và cấu hình |
 | `operator` | Xem dữ liệu, đồng bộ simulator và xác nhận cảnh báo |
 | `viewer` | Chỉ xem Dashboard, phòng, cảnh báo, báo cáo và giao diện |
 
@@ -97,7 +97,7 @@ Tài khoản đầu tiên bắt buộc là `admin`; mật khẩu tối thiểu 1
 
 Mở mục **Giao diện** trên thanh điều hướng hoặc truy cập `index.php?page=theme`. Hệ thống hỗ trợ chọn nhanh 3 bộ màu (**Slate & Emerald**, **Graphite & Cyan**, **Industrial Light**) hoặc tùy chỉnh riêng **9 biến màu** bằng bảng chọn màu / mã HEX.
 
-Thay đổi được áp dụng tức thì cho toàn bộ giao diện, biểu đồ Chart.js và mô hình 3D; lưu trong `localStorage` của trình duyệt và đồng bộ giữa các tab. Nút **Khôi phục mặc định** đưa giao diện về *Slate & Emerald*.
+Thay đổi được áp dụng tức thì cho toàn bộ giao diện, biểu đồ Chart.js và mô hình 3D; lưu trong `localStorage` của trình duyệt và đồng bộ giữa các tab. Giao diện mặc định là *Industrial Light*; nút **Khôi phục mặc định** đưa bảng màu về *Industrial Light*.
 
 ---
 
@@ -262,19 +262,21 @@ backend/
   bootstrap.php              Nạp cấu hình, helper và autoloader OOP
   config/                    database.php (Singleton PDO), routes.php (định tuyến URL)
   core/                      BaseController, BaseModel, Router
-  controllers/               Dashboard, Room, Anomaly, Report, Settings, Theme, Api
-  models/                    RoomModel, PowerReadingModel, AnomalyModel, SettingModel
-  services/                  AnomalyDetectorService (Z-score), AggregationService
+  controllers/               Auth, User, Dashboard, Room, Anomaly, Report, Settings, Theme, Api
+  models/                    UserModel, RoomModel, PowerReadingModel, AnomalyModel, SettingModel
+  services/                  AuthService, AnomalyDetectorService, AggregationService, Simulator*
   includes/                  Hàm tiện ích dùng chung & wrapper tương thích
-  api/                       REST ingestion và query JSON
-  scripts/                   Simulator và batch jobs (CLI)
+  api/                       REST ingestion, đồng bộ simulator và query JSON
+  scripts/                   Simulator, tạo user và batch jobs (CLI)
 frontend/
   views/                     Layouts (header, footer) và giao diện từng trang
-  assets/                    CSS, Three.js dashboard, biểu đồ báo cáo, theme JS
+  assets/                    CSS, Three.js dashboard, biểu đồ báo cáo, auth.js, theme JS
 database/
   database.sql               Lược đồ CSDL quan hệ cùng dữ liệu cấu hình mẫu
 tests/
-  simulator_sync.test.php   Kiểm thử dữ liệu và chuyển đổi simulator
+  auth.test.php              Kiểm thử đăng nhập, phân quyền và CRUD tài khoản
+  evaluate_anomaly_accuracy.php  Đánh giá độ chính xác phát hiện bất thường
+  simulator_sync.test.php    Kiểm thử dữ liệu và chuyển đổi simulator
   theme.test.cjs             Kiểm thử tự động giao diện (node --test)
 ~~~
 
