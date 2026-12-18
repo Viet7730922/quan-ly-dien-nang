@@ -263,6 +263,10 @@ class ApiController extends BaseController
 
             $pdo->commit();
 
+            if ($quality !== 'invalid') {
+                (new AggregationService($pdo))->rebuildAggregates($timestamp);
+            }
+
             $this->json([
                 'success' => true,
                 'reading_id' => $readingId,

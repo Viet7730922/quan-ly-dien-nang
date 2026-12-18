@@ -6,11 +6,16 @@ final class SimulatorRealtimeSyncService
 {
     private PDO $pdo;
     private SimulatorApiClient $simulator;
+    private AggregationService $aggregator;
 
-    public function __construct(?PDO $pdo = null, ?SimulatorApiClient $simulator = null)
-    {
+    public function __construct(
+        ?PDO $pdo = null,
+        ?SimulatorApiClient $simulator = null,
+        ?AggregationService $aggregator = null
+    ) {
         $this->pdo = $pdo ?? Database::getInstance()->getConnection();
         $this->simulator = $simulator ?? new SimulatorApiClient();
+        $this->aggregator = $aggregator ?? new AggregationService($this->pdo);
     }
 
     public function sync(?string $scenario, ?string $targetRoom = null): array
@@ -42,6 +47,7 @@ final class SimulatorRealtimeSyncService
         }
 
         $results = [];
+        $earliestRecordedAt = null;
         $detector = new AnomalyDetectorService($this->pdo);
         foreach ($rooms as $room) {
             try {
@@ -112,6 +118,9 @@ final class SimulatorRealtimeSyncService
                 }
 
                 $this->pdo->commit();
+                if ($earliestRecordedAt === null || $recordedAtDateTime < $earliestRecordedAt) {
+                    $earliestRecordedAt = $recordedAtDateTime;
+                }
                 $results[] = [
                     'room_code' => $room['room_code'],
                     'success' => true,
@@ -135,6 +144,10 @@ final class SimulatorRealtimeSyncService
             $results,
             static fn (array $result): bool => $result['success']
         ));
+
+        if ($earliestRecordedAt !== null) {
+            $this->aggregator->rebuildAggregates($earliestRecordedAt);
+        }
 
         return [
             'succeeded' => $succeeded,

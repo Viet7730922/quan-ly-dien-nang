@@ -16,7 +16,11 @@ class AggregationService
 
     public function rebuildAggregates(DateTimeInterface $from): array
     {
-        $fromUtc = $from->format('Y-m-d H:i:s');
+        $fromUtcDateTime = DateTimeImmutable::createFromInterface($from)
+            ->setTimezone(new DateTimeZone('UTC'));
+        $hourlyFromUtc = $fromUtcDateTime->format('Y-m-d H:00:00');
+        $dailyFromUtc = $fromUtcDateTime->format('Y-m-d 00:00:00');
+        $monthStart = $fromUtcDateTime->format('Y-m-01');
 
         $hourlySql = <<<'SQL'
             INSERT INTO room_statistics_hourly (
@@ -25,28 +29,69 @@ class AggregationService
                 min_power_w, max_power_w, energy_kwh, anomaly_count
             )
             SELECT
-                readings.room_id,
-                DATE_FORMAT(readings.recorded_at, '%Y-%m-%d %H:00:00') AS period_start,
-                COUNT(*) AS sample_count,
-                AVG(readings.voltage_v),
-                AVG(readings.current_a),
-                AVG(readings.power_w),
-                MIN(readings.power_w),
-                MAX(readings.power_w),
+                hourly.room_id,
+                hourly.period_start,
+                hourly.sample_count,
+                hourly.avg_voltage_v,
+                hourly.avg_current_a,
+                hourly.avg_power_w,
+                hourly.min_power_w,
+                hourly.max_power_w,
                 CASE
-                    WHEN COUNT(*) = 1 AND MAX(readings.quality) = 'estimated'
-                        THEN MAX(readings.power_w) / 1000
-                    ELSE GREATEST(MAX(readings.energy_kwh) - MIN(readings.energy_kwh), 0)
-                END,
-                SUM((
-                    SELECT COUNT(*)
-                    FROM anomalies
-                    WHERE anomalies.reading_id = readings.id
-                ))
-            FROM power_readings readings
-            WHERE readings.recorded_at >= ?
-              AND readings.quality <> 'invalid'
-            GROUP BY readings.room_id, DATE_FORMAT(readings.recorded_at, '%Y-%m-%d %H:00:00')
+                    WHEN hourly.sample_count = 1 AND hourly.max_quality = 'estimated'
+                        THEN hourly.max_power_w / 1000
+                    WHEN hourly.prev_energy_kwh IS NOT NULL AND hourly.max_energy_kwh >= hourly.prev_energy_kwh
+                        THEN hourly.max_energy_kwh - hourly.prev_energy_kwh
+                    ELSE GREATEST(hourly.max_energy_kwh - hourly.min_energy_kwh, 0)
+                END AS energy_kwh,
+                hourly.anomaly_count
+            FROM (
+                SELECT
+                    base.room_id,
+                    base.period_start,
+                    base.sample_count,
+                    base.avg_voltage_v,
+                    base.avg_current_a,
+                    base.avg_power_w,
+                    base.min_power_w,
+                    base.max_power_w,
+                    base.min_energy_kwh,
+                    base.max_energy_kwh,
+                    base.max_quality,
+                    base.anomaly_count,
+                    (
+                        SELECT prev.energy_kwh
+                        FROM power_readings prev
+                        WHERE prev.room_id = base.room_id
+                          AND prev.recorded_at < base.period_start
+                          AND prev.quality <> 'invalid'
+                        ORDER BY prev.recorded_at DESC, prev.id DESC
+                        LIMIT 1
+                    ) AS prev_energy_kwh
+                FROM (
+                    SELECT
+                        readings.room_id,
+                        DATE_FORMAT(readings.recorded_at, '%Y-%m-%d %H:00:00') AS period_start,
+                        COUNT(*) AS sample_count,
+                        AVG(readings.voltage_v) AS avg_voltage_v,
+                        AVG(readings.current_a) AS avg_current_a,
+                        AVG(readings.power_w) AS avg_power_w,
+                        MIN(readings.power_w) AS min_power_w,
+                        MAX(readings.power_w) AS max_power_w,
+                        MIN(readings.energy_kwh) AS min_energy_kwh,
+                        MAX(readings.energy_kwh) AS max_energy_kwh,
+                        MAX(readings.quality) AS max_quality,
+                        SUM((
+                            SELECT COUNT(*)
+                            FROM anomalies
+                            WHERE anomalies.reading_id = readings.id
+                        )) AS anomaly_count
+                    FROM power_readings readings
+                    WHERE readings.recorded_at >= ?
+                      AND readings.quality <> 'invalid'
+                    GROUP BY readings.room_id, DATE_FORMAT(readings.recorded_at, '%Y-%m-%d %H:00:00')
+                ) base
+            ) hourly
             ON DUPLICATE KEY UPDATE
                 sample_count = VALUES(sample_count),
                 avg_voltage_v = VALUES(avg_voltage_v),
@@ -59,7 +104,7 @@ class AggregationService
         SQL;
 
         $hourly = $this->pdo->prepare($hourlySql);
-        $hourly->execute([$fromUtc]);
+        $hourly->execute([$hourlyFromUtc]);
 
         $dailySql = <<<'SQL'
             INSERT INTO room_statistics_daily (
@@ -93,9 +138,8 @@ class AggregationService
         SQL;
 
         $daily = $this->pdo->prepare($dailySql);
-        $daily->execute([$fromUtc]);
+        $daily->execute([$dailyFromUtc]);
 
-        $monthStart = $from->format('Y-m-01');
         $monthlySql = <<<'SQL'
             INSERT INTO room_statistics_monthly (
                 room_id, month_start, sample_count,
