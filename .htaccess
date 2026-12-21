@@ -1,0 +1,14 @@
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Chặn truy cập công khai vào các thư mục nội bộ, CSDL, kiểm thử và tài liệu báo cáo
+    RewriteRule ^(\.git|database|tests|presentation)(/|$) - [F,L]
+    RewriteRule ^backend/(config|core|controllers|includes|models|scripts|services)(/|$) - [F,L]
+    RewriteRule ^backend/bootstrap\.php$ - [F,L]
+</IfModule>
+
+<FilesMatch "\.(sql|md|docx|pdf|pptx|cjs|json|log|env)$">
+    Require all denied
+</FilesMatch>
