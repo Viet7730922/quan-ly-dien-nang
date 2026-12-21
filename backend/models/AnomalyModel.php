@@ -182,4 +182,30 @@ class AnomalyModel extends BaseModel
 
         return $statement->rowCount();
     }
+
+    public function resolveFiltered(
+        string $severity = '',
+        ?int $roomId = null,
+        string $anomalyType = '',
+        ?string $fromUtc = null,
+        ?string $toExclusiveUtc = null
+    ): int {
+        [$where, $parameters] = $this->filteredConditions(
+            'open',
+            $severity,
+            $roomId,
+            $anomalyType,
+            $fromUtc,
+            $toExclusiveUtc
+        );
+        $statement = $this->pdo->prepare(
+            "UPDATE anomalies a
+             JOIN rooms r ON r.id = a.room_id
+             SET a.is_resolved = 1, a.resolved_at = UTC_TIMESTAMP()
+             $where"
+        );
+        $statement->execute($parameters);
+
+        return $statement->rowCount();
+    }
 }

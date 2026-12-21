@@ -82,12 +82,15 @@ class ApiController extends BaseController
                 }
             }
 
+            $openAnomalies = (new AnomalyModel())->countOpen();
             if ($result['failed'] > 0) {
                 $this->json([
                     'success' => false,
                     'message' => 'Một số phòng chưa đồng bộ được.',
                     'synced' => $result['succeeded'],
                     'failed' => $result['failed'],
+                    'scenario' => $scenario,
+                    'open_anomalies' => $openAnomalies,
                 ], 502);
             }
 
@@ -95,6 +98,8 @@ class ApiController extends BaseController
                 'success' => true,
                 'message' => 'Đã đồng bộ simulator.',
                 'synced' => $result['succeeded'],
+                'scenario' => $scenario,
+                'open_anomalies' => $openAnomalies,
             ]);
         } catch (Throwable $exception) {
             error_log($exception->getMessage());
@@ -166,7 +171,42 @@ class ApiController extends BaseController
 
                 if ($action === 'resolve_bulk' && is_array($payload['ids'] ?? null)) {
                     $updated = $anomalyModel->resolveMany($payload['ids']);
-                    $this->json(['success' => true, 'updated' => $updated]);
+                    $this->json([
+                        'success' => true,
+                        'updated' => $updated,
+                        'open_anomalies' => $anomalyModel->countOpen(),
+                    ]);
+                }
+
+                if ($action === 'resolve_filtered') {
+                    $sev = is_string($payload['severity'] ?? null) ? trim($payload['severity']) : '';
+                    $rid = filter_var($payload['room_id'] ?? null, FILTER_VALIDATE_INT);
+                    $rid = ($rid !== false && $rid > 0) ? (int) $rid : null;
+                    $atype = is_string($payload['anomaly_type'] ?? null) ? trim($payload['anomaly_type']) : '';
+                    $startDate = is_string($payload['start_date'] ?? null) ? trim($payload['start_date']) : '';
+                    $endDate = is_string($payload['end_date'] ?? null) ? trim($payload['end_date']) : '';
+                    $tz = new DateTimeZone('Asia/Bangkok');
+                    $utc = new DateTimeZone('UTC');
+                    $fromUtc = null;
+                    $toExclusiveUtc = null;
+                    if ($startDate !== '') {
+                        $d = DateTimeImmutable::createFromFormat('!Y-m-d', $startDate, $tz);
+                        if ($d !== false) {
+                            $fromUtc = $d->setTimezone($utc)->format('Y-m-d H:i:s');
+                        }
+                    }
+                    if ($endDate !== '') {
+                        $d = DateTimeImmutable::createFromFormat('!Y-m-d', $endDate, $tz);
+                        if ($d !== false) {
+                            $toExclusiveUtc = $d->modify('+1 day')->setTimezone($utc)->format('Y-m-d H:i:s');
+                        }
+                    }
+                    $updated = $anomalyModel->resolveFiltered($sev, $rid, $atype, $fromUtc, $toExclusiveUtc);
+                    $this->json([
+                        'success' => true,
+                        'updated' => $updated,
+                        'open_anomalies' => $anomalyModel->countOpen(),
+                    ]);
                 }
 
                 $id = filter_var($payload['id'] ?? null, FILTER_VALIDATE_INT);
@@ -176,7 +216,11 @@ class ApiController extends BaseController
                 }
 
                 $updated = $anomalyModel->resolveById((int) $id);
-                $this->json(['success' => true, 'updated' => $updated]);
+                $this->json([
+                    'success' => true,
+                    'updated' => $updated,
+                    'open_anomalies' => $anomalyModel->countOpen(),
+                ]);
             }
 
             $roomId = requestInt('room_id');

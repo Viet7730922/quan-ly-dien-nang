@@ -66,9 +66,16 @@
             <?php endif; ?>
         </form>
         <?php if ($canResolve): ?>
-            <button type="button" class="btn btn-sm btn-outline-success d-none" id="resolveBulkBtn">
-                <i class="bi bi-check2-all me-1"></i>Xác nhận đã chọn (<span id="selectedCount">0</span>)
-            </button>
+            <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-sm btn-outline-success d-none" id="resolveBulkBtn">
+                    <i class="bi bi-check2-all me-1"></i>Xác nhận đã chọn (<span id="selectedCount">0</span>)
+                </button>
+                <?php if ($status !== 'resolved' && $totalAnomalies > 0): ?>
+                    <button type="button" class="btn btn-sm btn-success" id="resolveFilteredBtn" data-total="<?= (int) $totalAnomalies ?>">
+                        <i class="bi bi-check-all me-1"></i>Xác nhận tất cả đang lọc (<?= (int) $totalAnomalies ?>)
+                    </button>
+                <?php endif; ?>
+            </div>
         <?php endif; ?>
     </div>
     <?php if ($dateFilterError !== null): ?>
@@ -193,9 +200,54 @@ bulkBtn?.addEventListener('click', async () => {
         body: JSON.stringify({action: 'resolve_bulk', ids})
     });
     if (response.ok) {
-        window.location.reload();
+        const data = await response.json().catch(() => ({}));
+        window.updateNavAlertBadge?.(data.open_anomalies);
+        window.showEnergyToast?.({
+            type: 'success',
+            title: 'Đã xác nhận cảnh báo',
+            message: `Đã xử lý ${data.updated ?? ids.length} cảnh báo đã chọn.`
+        });
+        window.setTimeout(() => window.location.reload(), 900);
     } else {
         bulkBtn.disabled = false;
+    }
+});
+
+const resolveFilteredBtn = document.getElementById('resolveFilteredBtn');
+resolveFilteredBtn?.addEventListener('click', async () => {
+    const total = Number(resolveFilteredBtn.dataset.total || 0);
+    if (!total) return;
+    if (!window.confirm(`Xác nhận đã xử lý toàn bộ ${total} cảnh báo đang mở theo bộ lọc hiện tại?`)) return;
+    resolveFilteredBtn.disabled = true;
+    const payload = {
+        action: 'resolve_filtered',
+        severity: <?= json_encode($severity) ?>,
+        room_id: <?= json_encode($roomId) ?>,
+        anomaly_type: <?= json_encode($anomalyType) ?>,
+        start_date: <?= json_encode($startDate) ?>,
+        end_date: <?= json_encode($endDate) ?>
+    };
+    const response = await fetch('backend/api/get_anomalies.php', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken},
+        body: JSON.stringify(payload)
+    });
+    if (response.ok) {
+        const data = await response.json().catch(() => ({}));
+        window.updateNavAlertBadge?.(data.open_anomalies);
+        window.showEnergyToast?.({
+            type: 'success',
+            title: 'Đã xử lý hàng loạt',
+            message: `Đã xác nhận ${data.updated ?? total} cảnh báo theo bộ lọc.`
+        });
+        window.setTimeout(() => window.location.reload(), 1000);
+    } else {
+        resolveFilteredBtn.disabled = false;
+        window.showEnergyToast?.({
+            type: 'danger',
+            title: 'Không thể xác nhận hàng loạt',
+            message: 'Vui lòng thử lại hoặc kiểm tra quyền tài khoản.'
+        });
     }
 });
 
@@ -208,6 +260,13 @@ document.querySelectorAll('.resolve-anomaly').forEach((button) => {
             body: JSON.stringify({action: 'resolve', id: Number(button.dataset.id)})
         });
         if (response.ok) {
+            const data = await response.json().catch(() => ({}));
+            window.updateNavAlertBadge?.(data.open_anomalies);
+            window.showEnergyToast?.({
+                type: 'success',
+                title: 'Đã xác nhận',
+                message: 'Cảnh báo đã được đánh dấu đã xử lý.'
+            });
             document.getElementById('anomaly-' + button.dataset.id)?.classList.add('resolved-row');
             button.replaceWith('Đã xác nhận');
         } else {
