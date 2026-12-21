@@ -172,9 +172,20 @@ function showInspector(room) {
     ];
     values.forEach(([label, value], index) => {
         const block = document.createElement('span');
-        const strong = document.createElement('strong');
-        strong.textContent = label + (index === 0 ? '' : ': ');
-        block.append(strong, document.createTextNode(value));
+        if (index === 0) {
+            block.className = 'd-inline-flex align-items-center flex-wrap gap-2';
+            const strong = document.createElement('strong');
+            strong.textContent = label;
+            const badge = document.createElement('span');
+            const badgeClass = room.is_outage ? 'text-bg-danger' : (room.online ? 'text-bg-success' : 'text-bg-secondary');
+            badge.className = `badge ${badgeClass}`;
+            badge.textContent = value;
+            block.append(strong, badge);
+        } else {
+            const strong = document.createElement('strong');
+            strong.textContent = label + ': ';
+            block.append(strong, document.createTextNode(value));
+        }
         wrapper.appendChild(block);
     });
     inspector.appendChild(wrapper);
@@ -230,10 +241,32 @@ async function refreshLiveData() {
         if (!response.ok) throw new Error('Live API failed');
         const payload = await response.json();
         currentRooms = payload.data.rooms;
-        document.getElementById('metricCurrentLoad').textContent = (payload.data.current_load_w / 1000).toFixed(2) + ' kW';
-        document.getElementById('metricOnlineDevices').textContent = payload.data.online_devices + '/' + payload.data.total_devices;
-        document.getElementById('metricTodayEnergy').textContent = Number(payload.data.today_energy_kwh).toFixed(2) + ' kWh';
-        document.getElementById('metricOpenAnomalies').textContent = payload.data.open_anomalies;
+        const animateMetric = (id, targetVal, formatter) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            const newText = formatter(targetVal);
+            if (el.textContent === newText) return;
+            const prevVal = Number(el.dataset.numVal ?? parseFloat(el.textContent.replace(/,/g, '')) ?? 0) || 0;
+            el.dataset.numVal = String(targetVal);
+            const start = performance.now();
+            const dur = 520;
+            const step = (now) => {
+                const t = Math.min(1, (now - start) / dur);
+                const eased = 1 - Math.pow(1 - t, 3);
+                const cur = prevVal + (targetVal - prevVal) * eased;
+                el.textContent = t >= 1 ? newText : formatter(cur);
+                if (t < 1) window.requestAnimationFrame(step);
+            };
+            window.requestAnimationFrame(step);
+            el.classList.remove('kpi-value-changed');
+            void el.offsetWidth;
+            el.classList.add('kpi-value-changed');
+        };
+        animateMetric('metricCurrentLoad', payload.data.current_load_w / 1000, (v) => v.toFixed(2) + ' kW');
+        animateMetric('metricOnlineDevices', Number(payload.data.online_devices), (v) => Math.round(v) + '/' + payload.data.total_devices);
+        animateMetric('metricTodayEnergy', Number(payload.data.today_energy_kwh), (v) => v.toFixed(2) + ' kWh');
+        animateMetric('metricOpenAnomalies', Number(payload.data.open_anomalies), (v) => String(Math.round(v)));
+        window.updateNavAlertBadge?.(payload.data.open_anomalies);
         if (roomMeshes.size === 0) buildTwin(currentRooms);
         updateTwin(currentRooms);
         updateRoomTable(currentRooms);
@@ -279,6 +312,33 @@ async function loadHistory() {
         console.error(error);
     }
 }
+
+// Initial smooth count-up for the 4 KPI cards on page load
+(() => {
+    const runInitialCount = (id, regex, formatter) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const m = el.textContent.replace(/,/g, '').match(regex);
+        if (!m) return;
+        const target = parseFloat(m[1]);
+        if (!Number.isFinite(target) || target <= 0) return;
+        const suffix = m[2] || '';
+        el.dataset.numVal = String(target);
+        const start = performance.now();
+        const dur = 680;
+        const tick = (now) => {
+            const t = Math.min(1, (now - start) / dur);
+            const eased = 1 - Math.pow(1 - t, 3);
+            el.textContent = formatter(target * eased, suffix);
+            if (t < 1) window.requestAnimationFrame(tick);
+        };
+        window.requestAnimationFrame(tick);
+    };
+    runInitialCount('metricCurrentLoad', /^([\d.]+)(.*)$/, (v, s) => v.toFixed(2) + s);
+    runInitialCount('metricOnlineDevices', /^(\d+)(\/\d+)$/, (v, s) => Math.round(v) + s);
+    runInitialCount('metricTodayEnergy', /^([\d.]+)(.*)$/, (v, s) => v.toFixed(2) + s);
+    runInitialCount('metricOpenAnomalies', /^(\d+)(.*)$/, (v, s) => Math.round(v) + s);
+})();
 
 refreshLiveData();
 loadHistory();
