@@ -3,7 +3,7 @@
         <div class="col-sm-10 col-md-7 col-lg-5">
             <section class="panel p-4 p-md-5">
                 <div class="text-center mb-4">
-                    <span class="brand-mark d-inline-flex mb-3"><i class="bi bi-person-plus-fill"></i></span>
+                    <span class="brand-mark d-inline-flex align-items-center justify-content-center mb-3"><i class="bi bi-person-plus-fill"></i></span>
                     <span class="eyebrow d-block">Campus Energy Twin</span>
                     <h1 class="h3 mb-1">Tạo tài khoản</h1>
                     <p class="text-secondary mb-0">Tài khoản đăng ký mới có quyền chỉ xem.</p>
@@ -56,8 +56,8 @@
                         </div>
                         <div id="passwordMatchFeedback" class="form-text"></div>
                     </div>
-                    <button class="btn btn-info w-100 py-2 fw-semibold" type="submit" data-loading-text="Đang tạo tài khoản...">
-                        <i class="bi bi-person-check me-1"></i>Đăng ký
+                    <button class="btn btn-info w-100 py-2 fw-semibold d-inline-flex align-items-center justify-content-center gap-2" type="submit" data-loading-text="Đang tạo tài khoản...">
+                        <i class="bi bi-person-check"></i><span>Đăng ký</span>
                     </button>
                 </form>
 

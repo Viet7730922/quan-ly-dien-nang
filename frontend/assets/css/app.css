@@ -201,14 +201,35 @@ body {
 }
 .account-details { max-width: 42rem; }
 .brand-mark {
-    display: grid;
+    display: inline-flex;
     width: 2.3rem;
     height: 2.3rem;
-    place-items: center;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
     color: var(--app-on-energy);
     background: var(--app-energy);
     border-radius: .75rem;
     box-shadow: 0 0 28px color-mix(in srgb, var(--app-energy) 15%, transparent);
+}
+.brand-mark i,
+.brand-mark i::before,
+[data-auth-form] .input-group-text i,
+[data-auth-form] .input-group-text i::before,
+[data-auth-form] [data-toggle-password] i,
+[data-auth-form] [data-toggle-password] i::before {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    vertical-align: 0;
+}
+[data-auth-form] .input-group-text,
+[data-auth-form] [data-toggle-password] {
+    display: inline-flex;
+    min-width: 2.75rem;
+    align-items: center;
+    justify-content: center;
 }
 .navbar .nav-link {
     position: relative;
